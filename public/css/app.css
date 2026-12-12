@@ -667,3 +667,6 @@ a{color:var(--sky-ink)}
 .det__loc{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .det__loc .act{align-self:flex-start;min-height:44px}
 .det__locn{font-size:13px;color:var(--ink-mute);line-height:1.4}
+
+/* Mesazhi kur pozicioni nuk u mor ose doli i pasaktë. */
+.det__locn--keq{color:var(--stopped)}

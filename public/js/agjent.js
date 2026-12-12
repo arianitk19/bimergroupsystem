@@ -264,15 +264,51 @@ function vizato() {
 /* ------------------------------------------------------------- veprimet */
 function pozicioni() {
   // GPS-i eshte ndihmese, jo kusht: nese nuk jepet, vizita regjistrohet njesoj.
+  // maximumAge u ul nga 30s ne 10s kur check_in filloi te mbjelle edhe
+  // koordinaten e vete pikes: ne nje rruge tregu dyqanet jane 20-50m larg,
+  // dhe nje pozicion 30 sekondash mund t'i jepte pikes koordinaten e dyqanit
+  // te meparshem — e cila do te mbetej si e para. Dhjete sekonda ne ecje
+  // jane rreth dhjete metra, dhe pergjigjja mbetet e menjehershme.
   return new Promise((res) => {
     if (!navigator.geolocation) return res({});
     const t = setTimeout(() => res({}), 4000);
     navigator.geolocation.getCurrentPosition(
       (p) => { clearTimeout(t); res({ lat: p.coords.latitude, lng: p.coords.longitude }); },
       () => { clearTimeout(t); res({}); },
-      { enableHighAccuracy: true, timeout: 3500, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 3500, maximumAge: 10000 }
     );
   });
+}
+
+/* Per ruajtjen e qellimshme te lokacionit te nje pike.
+   Dy ndryshime thelbesore nga pozicioni():
+   - maximumAge:0. Me 30000 shfletuesi mund te kthente nje pozicion te
+     marre 30 sekonda me pare — domethene te dyqanit te meparshem. Per nje
+     koordinate qe thote "kjo pike ndodhet ketu", kjo do te ishte e gabuar.
+   - koha me e gjate. Ketu agjenti pret me vetedije dhe do saktesi; te
+     check-in-i pret puna, prandaj aty 3.5s eshte e sakta.
+   Kthen edhe saktesine ne metra, qe te mos ruhet nje matje e paperdorshme. */
+function pozicioniSakte(ms = 12000) {
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res({ arsye: 'pa_gps' });
+    const t = setTimeout(() => res({ arsye: 'vonoi' }), ms + 1000);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(t); res({
+        lat: p.coords.latitude, lng: p.coords.longitude, sakt: p.coords.accuracy }); },
+      (e) => { clearTimeout(t); res({ arsye: e.code === 1 ? 'pa_leje' : 'deshtoi' }); },
+      { enableHighAccuracy: true, timeout: ms, maximumAge: 0 }
+    );
+  });
+}
+
+/* Nje matje qe s'duhet ruajtur kurre. */
+function koordinateEKeqe(o) {
+  if (o.lat == null || o.lng == null) return 'Nuk u mor pozicioni.';
+  if (Math.abs(o.lat) < 0.001 && Math.abs(o.lng) < 0.001)
+    return 'Pozicioni doli i pavlefshëm. Provo përsëri jashtë dyqanit.';
+  if (o.sakt != null && o.sakt > 200)
+    return `Saktësia është vetëm ±${Math.round(o.sakt)} m. Dil pak jashtë dhe provo përsëri.`;
+  return null;
 }
 
 async function checkIn(btn, clientId) {
@@ -540,7 +576,13 @@ async function sheetShtoPike() {
       /* Agjenti qendron para dyqanit pikerisht tani — kjo eshte koordinata
          me e sakte qe do te kete ndonjehere kjo pike. Nese GPS-i nuk pergjigjet,
          pika shtohet njesoj. */
-      const { lat, lng } = await pozicioni();
+      /* maximumAge:0 edhe ketu: pa te, pika e re mund te merrte koordinaten
+         e dyqanit te meparshem. 8s eshte kompromis — pika shtohet gjithsesi
+         nese GPS-i nuk pergjigjet. */
+      const poz = await pozicioniSakte(8000);
+      const i_mire = !koordinateEKeqe(poz);
+      const lat = i_mire ? poz.lat : null;
+      const lng = i_mire ? poz.lng : null;
       const { error } = await sb.rpc('add_plan_client', {
         p_route_plan_id: plani.id,
         p_name: v,
@@ -646,20 +688,45 @@ function fletë(html) {
   wrap.querySelector('#dRuajLok').addEventListener('click', async (ev) => {
     const b = ev.currentTarget;
     const teksti = b.textContent;
+    const kutia = wrap.querySelector('.det__loc');
+    const shenim = wrap.querySelector('.det__locn');
+    /* Gabimi duhet te duket brenda fletes. Nje alert te paneli poshte saj
+       nuk e sheh askush, sepse fleta e mbulon. */
+    const thuaj = (msg) => { shenim.textContent = msg; shenim.classList.add('det__locn--keq'); };
+
+    shenim.classList.remove('det__locn--keq');
     setBusy(b, true, 'Po marr pozicionin…');
     try {
-      const { lat, lng } = await pozicioni();
-      if (lat == null || lng == null)
-        throw new Error('Nuk u mor pozicioni. Kontrollo lejen e vendndodhjes në telefon.');
+      const poz = await pozicioniSakte();
+      const keq = koordinateEKeqe(poz);
+      if (keq) {
+        const sqarim = poz.arsye === 'pa_leje'
+          ? 'Lejo vendndodhjen për këtë faqe në cilësimet e telefonit.'
+          : poz.arsye === 'vonoi' ? 'GPS-i nuk u përgjigj. Provo përsëri jashtë.' : keq;
+        setBusy(b, false, teksti);
+        return thuaj(sqarim);
+      }
+
       const { error } = await sb.rpc('set_client_location',
-        { p_client_id: clientId, p_lat: lat, p_lng: lng });
+        { p_client_id: clientId, p_lat: poz.lat, p_lng: poz.lng });
       if (error) throw error;
-      r.latitude = lat; r.longitude = lng;
-      setBusy(b, false, 'U ruajt ✓');
-      b.disabled = true;
+
+      /* Fjalia premton harten, prandaj harta duhet te shfaqet vertet —
+         pa e mbyllur e rihapur fleten. */
+      r.latitude = poz.lat; r.longitude = poz.lng;
+      kutia.innerHTML = '';
+      const ok = document.createElement('span');
+      ok.className = 'det__locn';
+      ok.textContent = `Lokacioni u ruajt · saktësi ±${Math.round(poz.sakt || 0)} m`;
+      const harta = document.createElement('a');
+      harta.className = 'det__map';
+      harta.target = '_blank'; harta.rel = 'noopener';
+      harta.href = `https://www.google.com/maps/search/?api=1&query=${poz.lat},${poz.lng}`;
+      harta.textContent = 'Hap në hartë';
+      kutia.append(harta, ok);
     } catch (e) {
       setBusy(b, false, teksti);
-      showAlert(wrap.querySelector('.alert') || el('#al'), gabim(e));
+      thuaj(gabim(e));
     }
   });
 
