@@ -224,6 +224,10 @@ async function viewPerdoruesit() {
     const emri = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username;
     // Agjenti dhe menaxheri pa rajon nuk shohin asgje ne aplikacion.
     const paRajon = !u.region_id && (u.role === 'agjent' || u.role === 'menaxher');
+    /* Rreshti yt nuk ka kontrolle: askush nuk duhet ta ndryshoje rolin e vet
+       as ta çaktivizoje veten nga ky ekran — nje klikim i rastesishem e mbyll
+       panelin e administrimit per veten. */
+    const vetja = u.id === profile.id;
     html += `<li class="usr__row${u.is_active ? '' : ' usr__row--off'}" data-u="${u.id}">
       <span class="usr__body">
         <span class="usr__name">${escapeHtml(emri)}</span>
@@ -232,7 +236,7 @@ async function viewPerdoruesit() {
           u.must_change_password ? ' · fjalëkalim i përkohshëm' : ''}${
           paRajon ? ' · <b class="st--x">pa rajon — nuk sheh asgjë</b>' : ''}</span>
       </span>
-      <span class="usr__act">
+      <span class="usr__act">${vetja ? `<span class="usr__vetja">llogaria jote</span>` : `
         <select class="roli" data-u="${u.id}" aria-label="Roli i ${escapeHtml(emri)}">
           ${Object.entries(ROLE_SQ).map(([k, v]) => `<option value="${k}"${
             k === u.role ? ' selected' : ''}>${escapeHtml(v)}</option>`).join('')}
@@ -243,7 +247,7 @@ async function viewPerdoruesit() {
             r.id === u.region_id ? ' selected' : ''}>${escapeHtml(r.name)}</option>`).join('')}
         </select>
         <button class="act ${u.is_active ? 'act--quiet' : ''}" data-toggle="${u.id}"
-          data-on="${u.is_active}">${u.is_active ? 'Çaktivizo' : 'Aktivizo'}</button>
+          data-on="${u.is_active}">${u.is_active ? 'Çaktivizo' : 'Aktivizo'}</button>`}
       </span>
     </li>`;
   }
