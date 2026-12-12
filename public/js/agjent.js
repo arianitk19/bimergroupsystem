@@ -212,7 +212,9 @@ function vizato() {
 
   const meta = el('#pMeta');
   const bazë = meta.textContent.split(' — ')[0];
-  meta.textContent = bazë + ' — ' + bere + ' nga ' + rreshtat.length + ' të vizituara';
+  const paLokN = rreshtat.filter(r => r.latitude == null || r.longitude == null).length;
+  meta.textContent = bazë + ' — ' + bere + ' nga ' + rreshtat.length + ' të vizituara'
+    + (paLokN ? ' · ' + paLokN + ' pa lokacion' : '');
 
   if (!lista.length) {
     out.innerHTML = `<p class="empty">${f ? 'Asnjë pikë nuk përputhet.' : 'Ky plan nuk ka pika.'}</p>`;
@@ -228,12 +230,17 @@ function vizato() {
       ? (bazë ? ' · ' : '') +
         `<b class="${r.cooperation_status === 'nderprere' ? 'st--x' : 'st--o'}">${escapeHtml(st)}</b>`
       : '';
+    /* Pa kete shenje, agjenti s'ka si ta dije cilat pika i mungon lokacioni —
+       dhe pa te s'ka kush i mbush 2.572 koordinatat qe sot jane bosh. */
+    const paLok = (r.latitude == null || r.longitude == null)
+      ? '<span class="pik" title="Pa lokacion të ruajtur">pa lokacion</span>' : '';
 
     html += `<li class="row${klasa}" data-c="${r.client_id}">
       <span class="row__nr">${r.original_nr ?? ''}</span>
       <span class="row__body" role="button" tabindex="0">
         <span class="row__name">${escapeHtml(r.name || '(pa emër)')}</span>
-        ${(bazë || stHtml) ? `<span class="row__meta">${bazë}${stHtml}</span>` : ''}
+        ${(bazë || stHtml || paLok) ? `<span class="row__meta">${bazë}${stHtml}${
+          (bazë || stHtml) && paLok ? ' · ' : ''}${paLok}</span>` : ''}
       </span>
       <span class="row__side">
         ${marksHtml(r.last_four)}

@@ -670,3 +670,38 @@ a{color:var(--sky-ink)}
 
 /* Mesazhi kur pozicioni nuk u mor ose doli i pasaktë. */
 .det__locn--keq{color:var(--stopped)}
+
+/* ===================================================================
+   Skedat ne desktop — e njejta gjuhe si ne telefon
+   ------------------------------------------------------------------
+   Kutia gri me pilula eshte gjuhe aplikacioni telefoni. Paneli i
+   Njomzes ka gjashte kategori dhe perdoret si mjet drejtimi, jo si
+   aplikacion i vogel: aty nje rresht fjalesh me nje vije te holle
+   poshte asaj te hapur lexohet me qete dhe me seriozisht. Njesoj ne
+   te dy madhesite, keshtu qe nderfaqja flet nje gjuhe te vetme.
+   =================================================================== */
+@media (min-width:720px){
+  .tabs{
+    gap:0;padding:0;background:none;border-radius:0;
+    margin-top:16px;border-bottom:1px solid var(--line);
+  }
+  .tabs button{
+    flex:0 0 auto;min-height:40px;padding:0 18px;border-radius:0;
+    font-size:14px;letter-spacing:.005em;
+    border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tabs button:first-child{padding-left:0}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button[aria-selected="true"]{
+    background:none;box-shadow:none;
+    color:var(--ink);font-weight:600;border-bottom-color:var(--ink);
+  }
+}
+
+/* Shenja "pa lokacion" te lista e dites: e qete, jo alarmante — eshte
+   nje detyre e vogel qe plotesohet me kohe, jo nje gabim. */
+.pik{
+  display:inline-block;padding:1px 7px;border-radius:999px;
+  border:1px dashed var(--line);font-size:11px;color:var(--ink-mute);
+  vertical-align:1px;
+}
