@@ -576,3 +576,42 @@ a{color:var(--sky-ink)}
 /* Rreshti i terrenit te paneli i adminit nuk hapet: eshte vetem pasqyre.
    Hiqet pamja e zbehte qe shfletuesi i jep nje butoni te çaktivizuar. */
 .terr__row button[disabled]{opacity:1;color:inherit;cursor:default}
+
+/* ===================================================================
+   Skedat ne telefon
+   ------------------------------------------------------------------
+   Gjashte etiketa brenda nje kutie te vetme japin rreth 55px per secilen
+   ne nje ekran 360px — te palexueshme. Ne ekran te ngushte kutia hiqet
+   krejt: mbeten vetem fjalet, ne nje rrjesht qe rreshqet, me nje vije te
+   holle poshte asaj qe eshte e hapur. Pa kuti, pa hije, pa ngjyra.
+   =================================================================== */
+@media (max-width:719px){
+  .tabs{
+    margin-top:14px;padding:0;gap:0;background:none;border-radius:0;
+    overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    border-bottom:1px solid var(--line);
+  }
+  .tabs::-webkit-scrollbar{display:none}
+
+  .tabs button{
+    flex:0 0 auto;min-height:42px;padding:0 15px;border-radius:0;
+    font-size:14px;white-space:nowrap;
+    border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tabs button:first-child{padding-left:0}
+
+  .tabs button[aria-selected="true"]{
+    background:none;box-shadow:none;
+    color:var(--ink);font-weight:600;border-bottom-color:var(--ink);
+  }
+}
+
+/* Fshirja: e qete derisa klikohet, e qarte kur pret konfirmimin. */
+.act--rrezik{color:var(--stopped)}
+.act--konfirmo{background:var(--stopped);color:#fff;border-color:var(--stopped)}
+
+/* Rreshti i perdoruesit mban tri kontrolle; ne telefon i lejojme te biejne
+   ne rreshtin tjeter ne vend qe te ngjeshen. */
+@media (max-width:559px){
+  .usr__act{flex-wrap:wrap;gap:6px;justify-content:flex-end}
+}

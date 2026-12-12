@@ -112,6 +112,8 @@ function skelet() {
       pamja = b.dataset.v;
       view.querySelectorAll('[data-v]').forEach(x =>
         x.setAttribute('aria-selected', String(x.dataset.v === pamja)));
+      /* Ne telefon rreshti i skedave rreshqet; e hapura duhet te jete e dukshme. */
+      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
       hap();
     }));
 }
@@ -397,11 +399,16 @@ async function viewPerdoruesit() {
             r.id === u.region_id ? ' selected' : ''}>${escapeHtml(r.name)}</option>`).join('')}
         </select>
         <button class="act ${u.is_active ? 'act--quiet' : ''}" data-toggle="${u.id}"
-          data-on="${u.is_active}">${u.is_active ? 'Çaktivizo' : 'Aktivizo'}</button>`}
+          data-on="${u.is_active}">${u.is_active ? 'Çaktivizo' : 'Aktivizo'}</button>
+        <button class="act act--rrezik" data-fshi="${u.id}"
+          data-emri="${escapeHtml(emri)}">Fshi</button>`}
       </span>
     </li>`;
   }
   out.innerHTML = html + '</ul>';
+
+  out.querySelectorAll('[data-fshi]').forEach(b =>
+    b.addEventListener('click', () => fshiLlogarine(b)));
 
   out.querySelectorAll('[data-toggle]').forEach(b =>
     b.addEventListener('click', () => ndryshoAktiv(b)));
@@ -440,6 +447,42 @@ async function ruajFushen(sel, fusha, mesazhi, rivizato) {
     showAlert(al, gabim(e));
   } finally {
     sel.disabled = false;
+  }
+}
+
+/* Fshirja kerkon dy klikime, jo nje dritare: dritaret e shfletuesit i
+   klikon njeriu pa i lexuar. Klikimi i pare e kthen butonin ne pyetje
+   dhe i jep 4 sekonda kohe per te hequr dore. */
+async function fshiLlogarine(btn) {
+  const al = el('#al');
+  hideAlert(al);
+
+  if (btn.dataset.gati !== '1') {
+    btn.dataset.gati = '1';
+    btn.textContent = 'Konfirmo';
+    btn.classList.add('act--konfirmo');
+    clearTimeout(btn._koha);
+    btn._koha = setTimeout(() => {
+      btn.dataset.gati = '';
+      btn.textContent = 'Fshi';
+      btn.classList.remove('act--konfirmo');
+    }, 4000);
+    return;
+  }
+
+  clearTimeout(btn._koha);
+  setBusy(btn, true, '…');
+  try {
+    const { error } = await sb.rpc('admin_delete_user', { p_id: btn.dataset.fshi });
+    if (error) throw error;
+    await viewPerdoruesit();
+    showAlert(al, `Llogaria e ${btn.dataset.emri} u fshi.`, 'ok');
+    setTimeout(() => hideAlert(al), 3000);
+  } catch (e) {
+    btn.dataset.gati = '';
+    btn.classList.remove('act--konfirmo');
+    setBusy(btn, false, 'Fshi');
+    showAlert(al, gabim(e));
   }
 }
 
