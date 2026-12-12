@@ -572,3 +572,7 @@ a{color:var(--sky-ink)}
   font-size:12px;color:var(--ink-mute);white-space:nowrap;
   padding:6px 10px;border:1px dashed var(--line);border-radius:999px;
 }
+
+/* Rreshti i terrenit te paneli i adminit nuk hapet: eshte vetem pasqyre.
+   Hiqet pamja e zbehte qe shfletuesi i jep nje butoni te çaktivizuar. */
+.terr__row button[disabled]{opacity:1;color:inherit;cursor:default}

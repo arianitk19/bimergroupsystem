@@ -1,7 +1,9 @@
 /* =====================================================================
-   Paneli i administratorit.
-   Tri pamje: Pulsi (dita ne kohe reale), Perdoruesit dhe Raportet.
-   Pulsi degjon ndryshimet e `visits` dhe `orders` permes Realtime, keshtu
+   Paneli i administratorit — mbikeqyrja e plote.
+   Gjashte pamje: Sot (dita ne kohe reale), Terreni (gjendja e secilit
+   terren ne te gjitha rajonet), Porosite (te gjitha, me kompetencen e
+   kthimit ne pritje), Perdoruesit, Raportet dhe Cilesia.
+   "Sot" degjon ndryshimet e `visits` dhe `orders` permes Realtime, keshtu
    qe nuk ka nevoje per rifreskim me dore.
    ===================================================================== */
 import { sb } from './core/sb.js';
@@ -10,11 +12,29 @@ import { el, setBusy, showAlert, hideAlert, escapeHtml,
 import { bejXlsx, shkarko } from './core/xlsx.js';
 
 const PAMJET = [
-  { id: 'pulsi',       etiketa: 'Pulsi' },
+  { id: 'pulsi',       etiketa: 'Sot' },
+  { id: 'terreni',     etiketa: 'Terreni' },
+  { id: 'porosite',    etiketa: 'Porositë' },
   { id: 'perdoruesit', etiketa: 'Përdoruesit' },
   { id: 'raportet',    etiketa: 'Raporte' },
   { id: 'cilesia',     etiketa: 'Cilësia' }
 ];
+
+/* Emrat shqip te gjendjeve te porosise (enum-i u riemertua ne migrimin 17). */
+const STATUS_SQ = {
+  ne_pritje:     'në pritje',
+  ne_distribuim: 'në distribuim',
+  e_dorezuar:    'e dorëzuar',
+  e_paderguar:   'nuk u dorëzua'
+};
+
+/* Nenfiltrat e porosive per administratorin. */
+const POROSITE = [
+  { id: 'pritje',    etiketa: 'Në pritje',    status: 'ne_pritje' },
+  { id: 'distribuim',etiketa: 'Në distribuim',status: 'ne_distribuim' },
+  { id: 'mbyllura',  etiketa: 'Të mbyllura',  status: null }
+];
+let filtriPorosive = 'pritje';
 
 /* Tri raportet. Kolonat dhe perkthimi i rreshtit jane ketu, keshtu qe
    tabela, eksporti dhe printimi perdorin te njejtin pershkrim. */
@@ -100,6 +120,8 @@ function hap() {
   largoKanalin();
   el('#live').hidden = pamja !== 'pulsi';
   if (pamja === 'pulsi')       return viewPulsi();
+  if (pamja === 'terreni')     return viewTerreni();
+  if (pamja === 'porosite')    return viewPorosite();
   if (pamja === 'perdoruesit') return viewPerdoruesit();
   if (pamja === 'cilesia')     return viewCilesia();
   return viewRaportet();
@@ -192,6 +214,134 @@ function cek() {
   if (pamja !== 'pulsi') return;
   clearTimeout(rifresko);
   rifresko = setTimeout(() => { if (pamja === 'pulsi') viewPulsi(); }, 900);
+}
+
+/* ---------------------------------------------------------- terreni */
+/* Pamja e menaxherit, por pa kufi rajoni: day_overview() eshte security
+   invoker dhe RLS-ja e super adminit i hap te gjitha terrenet. Keshtu
+   Njomza sheh ne te njejten kohe cfare po ndodh ne secilin rajon. */
+async function viewTerreni() {
+  const out = el('#out'), al = el('#al');
+  const imja = ++seria;
+  hideAlert(al);
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
+
+  const { data, error } = await sb.rpc('day_overview');
+  if (imja !== seria) return;
+  if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+  if (!data || !data.length) {
+    out.innerHTML = '<p class="empty">Asnjë terren nuk ka ende plane.</p>';
+    return;
+  }
+
+  const tot = data.reduce((a, t) => ({
+    pika: a.pika + t.pika, bere: a.bere + t.vizituar_sot,
+    hapur: a.hapur + t.hapur_tani, porosi: a.porosi + t.porosi_sot
+  }), { pika:0, bere:0, hapur:0, porosi:0 });
+
+  let html = `<div class="sum">
+      <div class="sum__cell"><b>${tot.bere}</b><span>vizita sot</span></div>
+      <div class="sum__cell"><b>${tot.porosi}</b><span>porosi sot</span></div>
+      <div class="sum__cell"><b>${tot.hapur}</b><span>të hapura tani</span></div>
+      <div class="sum__cell"><b>${tot.pika}</b><span>pika gjithsej</span></div>
+    </div><ul class="terr">`;
+
+  let rajon = null;
+  for (const t of data) {
+    if (t.region_name !== rajon) {
+      rajon = t.region_name;
+      html += `<li class="terr__rajon">${escapeHtml(rajon)}</li>`;
+    }
+    const perq = t.pika ? Math.round(t.vizituar_sot / t.pika * 100) : 0;
+    html += `<li class="terr__row"><button type="button" disabled>
+        <span class="terr__body">
+          <span class="terr__name">${escapeHtml(t.territory_name)}</span>
+          <span class="terr__meta">${t.plane} plane · ${t.pika} pika${
+            t.hapur_tani ? ' · <b class="st--o2">' + t.hapur_tani + ' vizitë e hapur</b>' : ''}</span>
+          <span class="terr__bar"><span style="width:${perq}%"></span></span>
+        </span>
+        <span class="terr__n">${t.vizituar_sot}/${t.pika}</span>
+      </button></li>`;
+  }
+  out.innerHTML = html + '</ul>';
+}
+
+/* --------------------------------------------------------- porosite */
+/* Distributori i ekzekuton porosite; administratori i mbikeqyr te gjitha
+   dhe ka nje kompetence qe distributori nuk e ka: kthimin ne pritje. */
+async function viewPorosite() {
+  const out = el('#out'), al = el('#al');
+  const imja = ++seria;
+  hideAlert(al);
+
+  out.innerHTML = `<div class="seg seg--raport">
+      ${POROSITE.map(f => `<button type="button" data-f="${f.id}"
+         aria-pressed="${f.id === filtriPorosive}">${escapeHtml(f.etiketa)}</button>`).join('')}
+    </div>
+    <div id="lstp"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
+
+  out.querySelectorAll('[data-f]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (filtriPorosive === b.dataset.f) return;
+      filtriPorosive = b.dataset.f;
+      viewPorosite();
+    }));
+
+  const f = POROSITE.find(x => x.id === filtriPorosive);
+  const { data, error } = await sb.rpc('distributor_orders',
+    f.status ? { p_status: f.status } : {});
+  if (imja !== seria) return;
+
+  const box = el('#lstp');
+  if (!box) return;
+  if (error) { box.innerHTML = ''; return showAlert(al, gabim(error)); }
+
+  let lista = data || [];
+  if (!f.status) lista = lista.filter(o => o.status === 'e_dorezuar'
+                                        || o.status === 'e_paderguar');
+
+  if (!lista.length) {
+    box.innerHTML = '<p class="empty">Asnjë porosi në këtë gjendje.</p>';
+    return;
+  }
+
+  let html = '<ul class="lst">';
+  for (const o of lista) {
+    const urgjente = o.urgency === 'urgjente';
+    const ku = [o.territory_name, o.plan_title].filter(Boolean).map(escapeHtml).join(' · ');
+    html += `<li class="ord${urgjente ? ' ord--urgjente' : ''}" data-o="${o.order_id}">
+      <div class="ord__top">
+        <span class="ord__name">${escapeHtml(o.client_name || '(pa emër)')}</span>
+        ${urgjente ? '<span class="flamur">urgjente</span>' : ''}
+      </div>
+      ${o.note ? `<div class="ord__note">${escapeHtml(o.note)}</div>` : ''}
+      ${o.undelivered_reason ? `<div class="ord__arsye">${escapeHtml(o.undelivered_reason)}</div>` : ''}
+      <div class="ord__fund">
+        <span class="ord__ku">${ku}${ku ? ' · ' : ''}${escapeHtml(STATUS_SQ[o.status] || o.status)}</span>
+        <span class="ord__act">${o.status !== 'ne_pritje'
+          ? '<button class="act act--quiet" data-kthe="1">Kthe në pritje</button>' : ''}</span>
+      </div>
+    </li>`;
+  }
+  box.innerHTML = html + '</ul>';
+
+  box.querySelectorAll('[data-kthe]').forEach(b =>
+    b.addEventListener('click', () => kthejePorosine(b, b.closest('.ord').dataset.o)));
+}
+
+async function kthejePorosine(btn, orderId) {
+  const al = el('#al');
+  hideAlert(al);
+  setBusy(btn, true, '…');
+  try {
+    const { error } = await sb.rpc('set_order_status',
+      { p_order_id: orderId, p_status: 'ne_pritje', p_reason: null });
+    if (error) throw error;
+    await viewPorosite();
+  } catch (e) {
+    setBusy(btn, false, 'Kthe në pritje');
+    showAlert(al, gabim(e));
+  }
 }
 
 /* ------------------------------------------------------- perdoruesit */
