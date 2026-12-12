@@ -512,3 +512,57 @@ a{color:var(--sky-ink)}
 
 .faqe{display:flex;align-items:center;gap:12px;margin-top:16px}
 .faqe__n{flex:1;font-size:13px;color:var(--ink-mute);text-align:center}
+
+/* ===================================================================
+   Grupimi i numrave, gjerësia e desktopit dhe lëvizja
+   ------------------------------------------------------------------
+   Parimi: lëvizja këtu ka detyrë, nuk zbukuron. Agjenti e përdor
+   sistemin me një dorë, në këmbë, shpesh në diell — prandaj çdo
+   animacion është nën 200ms dhe çdo prekje jep përgjigje të dukshme.
+   =================================================================== */
+
+.grup{
+  margin:24px 0 9px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-mute);
+}
+.grup:first-child{margin-top:6px}
+
+/* Në telefon numrat shkojnë buzë më buzë dhe dy për rresht; në desktop
+   mblidhen si një kartë e vetme, që të mos shtrihen si shirit i zbrazët. */
+@media (max-width:559px){
+  .sum{grid-template-columns:repeat(2,1fr)}
+}
+@media (min-width:640px){
+  .sum{
+    margin:0;border:1px solid var(--line);border-bottom:1px solid var(--line);
+    border-radius:var(--r);overflow:hidden;
+  }
+}
+
+/* Prekja duhet të ndihet. Në prekje nuk ka hover, ka vetëm :active. */
+.tabs button{transition:background .14s ease,color .14s ease}
+.terr__row button:active,.ord:active{background:var(--mist)}
+.sum__cell{transition:background .18s ease}
+
+/* Kur një numër ndryshon vetë nga Realtime, duhet parë që lëvizi.
+   Animacioni shuhet vetë, pa kohëmatës në JavaScript. */
+.sum__cell--ndryshoi{animation:ndez 1.5s ease-out}
+@keyframes ndez{from{background:var(--mist)}to{background:var(--paper)}}
+
+/* Skelet në vend të fjalës "Po ngarkohet": tregon formën e asaj që vjen,
+   dhe faqja nuk kërcen kur mbërrin përmbajtja. */
+.skel{display:grid;gap:9px;padding:10px 0}
+.skel i{display:block;height:13px;border-radius:5px;background:var(--mist)}
+.skel i:nth-child(1){width:42%}
+.skel i:nth-child(2){width:88%}
+.skel i:nth-child(3){width:66%}
+
+@media (prefers-reduced-motion:no-preference){
+  .skel i{animation:shkelqim 1.3s ease-in-out infinite}
+  @keyframes shkelqim{0%,100%{opacity:1}50%{opacity:.45}}
+
+  /* Këto elemente krijohen rishtas në çdo ngarkim, prandaj animacioni
+     niset vetë kur futen në faqe — pa asnjë rresht JavaScript. */
+  .sum,.grup,.nen,.tbl,.det__none{animation:hyr .17s cubic-bezier(.22,.8,.3,1)}
+  @keyframes hyr{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}

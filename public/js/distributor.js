@@ -41,7 +41,7 @@ function skelet() {
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
-    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   view.querySelectorAll('[data-v]').forEach(b =>
     b.addEventListener('click', () => {
@@ -58,7 +58,7 @@ async function ngarko() {
   const out = el('#out'), al = el('#al');
   const imja = ++seria;
   hideAlert(al);
-  out.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
   const p = PAMJET.find(x => x.id === pamja);
   const args = p.status ? { p_status: p.status } : { p_date: sotISO() };

@@ -84,7 +84,7 @@ function skelet() {
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
-    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   view.querySelectorAll('[data-v]').forEach(b =>
     b.addEventListener('click', () => {
@@ -105,6 +105,9 @@ function hap() {
   return viewRaportet();
 }
 
+/* Vlerat e fundit te vizatuara, qe te dallohet cili numer ndryshoi. */
+const fundit = {};
+
 /* ------------------------------------------------------------- pulsi */
 async function viewPulsi() {
   const out = el('#out'), al = el('#al');
@@ -119,21 +122,34 @@ async function viewPulsi() {
   if (e1 || e2) { out.innerHTML = ''; return showAlert(al, gabim(e1 || e2)); }
 
   const p = (puls && puls[0]) || {};
-  const qeliza = [
-    [p.vizita_sot ?? 0,        'vizita sot'],
-    [p.pika_te_vizituara ?? 0, 'pika të vizituara'],
-    [p.agjente_aktive ?? 0,    'persona në punë'],
-    [p.minuta_mesatare ?? 0,   'min mesatarisht'],
-    [p.porosi_sot ?? 0,        'porosi sot'],
-    [p.ne_pritje ?? 0,         'në pritje'],
-    [p.ne_distribuim ?? 0,     'në distribuim'],
-    [p.te_dorezuara ?? 0,      'të dorëzuara']
+  /* Dy grupe, jo tete kuti te njejta: terreni pergjigjet "a po punohet sot",
+     porosite "a po shitet". Jane dy pyetje te ndryshme. */
+  const grupet = [
+    ['Terreni', [
+      [p.vizita_sot ?? 0,        'vizita sot'],
+      [p.pika_te_vizituara ?? 0, 'pika të vizituara'],
+      [p.agjente_aktive ?? 0,    'persona në punë'],
+      [p.minuta_mesatare ?? 0,   'min mesatarisht']
+    ]],
+    ['Porositë', [
+      [p.porosi_sot ?? 0,    'porosi sot'],
+      [p.ne_pritje ?? 0,     'në pritje'],
+      [p.ne_distribuim ?? 0, 'në distribuim'],
+      [p.te_dorezuara ?? 0,  'të dorëzuara']
+    ]]
   ];
 
-  let html = `<div class="sum sum--8">
-    ${qeliza.map(([n, t]) => `<div class="sum__cell"><b>${n}</b><span>${escapeHtml(t)}</span></div>`).join('')}
-  </div>
-  <h2 class="nen" style="margin-top:22px">Brenda një vizite tani</h2>`;
+  let html = grupet.map(([titulli, qelizat]) => `
+    <h2 class="grup">${escapeHtml(titulli)}</h2>
+    <div class="sum">
+      ${qelizat.map(([n, t]) => {
+        const ndryshoi = (t in fundit) && fundit[t] !== n;
+        fundit[t] = n;
+        return `<div class="sum__cell${ndryshoi ? ' sum__cell--ndryshoi' : ''}">`
+             + `<b>${n}</b><span>${escapeHtml(t)}</span></div>`;
+      }).join('')}
+    </div>`).join('')
+  + `<h2 class="nen" style="margin-top:26px">Brenda një vizite tani</h2>`;
 
   if (!hapur || !hapur.length) {
     html += '<p class="det__none">Askush nuk është brenda një vizite në këtë moment.</p>';
@@ -183,7 +199,7 @@ async function viewPerdoruesit() {
   const out = el('#out'), al = el('#al');
   const imja = ++seria;
   hideAlert(al);
-  out.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
   const [{ data: ps, error }, { data: rajonet }] = await Promise.all([
     sb.from('profiles')
@@ -361,7 +377,7 @@ async function viewCilesia() {
   const out = el('#out'), al = el('#al');
   const imja = ++seria;
   hideAlert(al);
-  out.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
   const { data, error } = await sb.rpc('data_quality');
   if (imja !== seria) return;
@@ -389,7 +405,7 @@ async function viewCilesia() {
     <p class="udhezim">I njëjti emër dy herë brenda një plani. Mund të jenë dy
       dyqane të vërteta, ose një gabim i Excel-it — vendimi është i yti.
       Pikat me vizita të regjistruara nuk largohen.</p>
-    <div id="dupe"><p class="empty">Po ngarkohet…</p></div>`;
+    <div id="dupe"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   await dublikatet(0);
 }
@@ -400,7 +416,7 @@ async function dublikatet(faqe) {
   const box = el('#dupe'), al = el('#al');
   if (!box) return;
   faqjaDupe = Math.max(0, faqe);
-  box.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+  box.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
   const SA = 10;
   const { data, error } = await sb.rpc('duplicate_groups',

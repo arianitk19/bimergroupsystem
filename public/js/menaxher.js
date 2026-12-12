@@ -42,7 +42,7 @@ function skelet() {
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
-    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   const q = el('#q'), qx = el('#qx');
   q.addEventListener('input', () => {
@@ -64,7 +64,7 @@ async function permbledhje() {
   const out = el('#out'), al = el('#al');
   const imja = ++seria;
   hideAlert(al);
-  out.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
   const { data, error } = await sb.rpc('day_overview');
   if (imja !== seria) return;
@@ -114,7 +114,7 @@ async function permbledhje() {
 async function planetETerrenit(terrId, emri) {
   const out = el('#out'), al = el('#al');
   hideAlert(al);
-  out.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
   const { data, error } = await sb.from('route_plans')
     .select('id, original_title, workday, sheet_order')

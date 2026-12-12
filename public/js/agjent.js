@@ -82,7 +82,7 @@ async function viewPlanPicker() {
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
-    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   const out = el('#out'), al = el('#al');
 
@@ -154,7 +154,7 @@ async function viewDita(planId) {
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
-    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   el('#shto').addEventListener('click', sheetShtoPike);
   el('#rendit').addEventListener('click', hapRenditjen);
@@ -576,10 +576,10 @@ async function sheetDetaje(clientId) {
         href="https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}">Hap në hartë</a>` : ''}
 
     <div class="det__h">Katër vizitat e fundit</div>
-    <div id="dVizitat"><p class="det__none">Po ngarkohet…</p></div>
+    <div id="dVizitat"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i></div></div>
 
     <div class="det__h">Komentet</div>
-    <div id="dKomentet"><p class="det__none">Po ngarkohet…</p></div>
+    <div id="dKomentet"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i></div></div>
 
     <div class="sheet__btns">
       <button class="btn btn--ghost2" data-x type="button">Mbyll</button>

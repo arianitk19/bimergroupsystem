@@ -123,6 +123,13 @@ function render() {
   const wanted = location.hash;
 
   if (wanted !== mine) { history.replaceState(null, '', mine); }
+
+  /* Agjenti punon me telefon dhe me nje kolone te vetme: 560px eshte e sakta.
+     Menaxheri, distributori dhe admini punojne me tabela dhe numra ne desktop,
+     prandaj marrin gjeresine e plote. */
+  const gjere = mine !== '#/agjent' && mine !== '#/fjalekalimi';
+  document.querySelector('.page').classList.toggle('page--wide', gjere);
+
   ROUTES[mine]();
 }
 
