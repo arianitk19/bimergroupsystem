@@ -537,11 +537,17 @@ async function sheetShtoPike() {
 
     setBusy(ruaj, true, 'Po shtoj…');
     try {
+      /* Agjenti qendron para dyqanit pikerisht tani — kjo eshte koordinata
+         me e sakte qe do te kete ndonjehere kjo pike. Nese GPS-i nuk pergjigjet,
+         pika shtohet njesoj. */
+      const { lat, lng } = await pozicioni();
       const { error } = await sb.rpc('add_plan_client', {
         p_route_plan_id: plani.id,
         p_name: v,
         p_type_code: wrap.querySelector('#nLloj').value || null,
-        p_address: wrap.querySelector('#nAdr').value.trim() || null
+        p_address: wrap.querySelector('#nAdr').value.trim() || null,
+        p_lat: lat ?? null,
+        p_lng: lng ?? null
       });
       if (error) throw error;
       wrap.remove();
@@ -574,6 +580,13 @@ async function sheetDetaje(clientId) {
     </div>
     ${koordinata ? `<a class="det__map" target="_blank" rel="noopener"
         href="https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}">Hap në hartë</a>` : ''}
+    <div class="det__loc">
+      <button class="act" id="dRuajLok" type="button">${
+        koordinata ? 'Përditëso lokacionin' : 'Ruaje lokacionin e kësaj pike'}</button>
+      <span class="det__locn">${koordinata
+        ? 'Shtype vetëm nëse pika ka lëvizur.'
+        : 'Shtype duke qëndruar te dera — pastaj hapet në hartë.'}</span>
+    </div>
 
     <div class="det__h">Katër vizitat e fundit</div>
     <div id="dVizitat"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i></div></div>
@@ -628,6 +641,28 @@ function fletë(html) {
   document.body.appendChild(wrap);
   const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
   function esc(e) { if (e.key === 'Escape') close(); }
+  /* Ruajtja e lokacionit: GPS-i merret ne çastin e shtypjes, pra duke
+     qene te pika. Ky eshte burimi me i sakte qe ka sistemi. */
+  wrap.querySelector('#dRuajLok').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    const teksti = b.textContent;
+    setBusy(b, true, 'Po marr pozicionin…');
+    try {
+      const { lat, lng } = await pozicioni();
+      if (lat == null || lng == null)
+        throw new Error('Nuk u mor pozicioni. Kontrollo lejen e vendndodhjes në telefon.');
+      const { error } = await sb.rpc('set_client_location',
+        { p_client_id: clientId, p_lat: lat, p_lng: lng });
+      if (error) throw error;
+      r.latitude = lat; r.longitude = lng;
+      setBusy(b, false, 'U ruajt ✓');
+      b.disabled = true;
+    } catch (e) {
+      setBusy(b, false, teksti);
+      showAlert(wrap.querySelector('.alert') || el('#al'), gabim(e));
+    }
+  });
+
   wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
   document.addEventListener('keydown', esc);
   return wrap;

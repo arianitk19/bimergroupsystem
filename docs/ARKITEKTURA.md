@@ -163,7 +163,27 @@ Asnje nga kater Excel-at nuk mban koordinata. Çdo klient nis me
 `location_status = 'paverifikuar'`. Nje constraint ndalon shenimin e nje
 lokacioni si te verifikuar pa koordinata: adresa tekstuale nuk eshte GPS.
 
-Koordinatat mblidhen nga Check-in i agjentit ne terren.
+Koordinatat mblidhen nga terreni, ne tri rruge (migrimi 26):
+
+| Rruga | Statusi qe le | Kur ndodh |
+|---|---|---|
+| `check_in` | `paverifikuar` | Vete GPS-i i vizites, kur pika s'ka ende koordinate. Zero prekje shtese. |
+| `add_plan_client` | `paverifikuar` | Agjenti shton pike te re duke qendruar para saj. |
+| `set_client_location` | `verifikuar` | Agjenti shtyp "Ruaje lokacionin" te detajet e pikes, me emrin dhe daten. |
+
+Nje koordinate e pohuar nuk mbishkruhet kurre nga nje e automatizuar:
+`check_in` shkruan vetem kur `latitude` ose `longitude` jane NULL.
+
+Shkrimi i lokacionit brenda `check_in` eshte ne nje bllok me exception te
+vetin. Nje deshtim aty nuk e prish viziten — vizita eshte me e rendesishme
+se koordinata.
+
+Autorizimi nuk eshte ne funksion por ne RLS: `set_client_location` eshte
+`security invoker`, prandaj agjenti e ndryshon vetem lokacionin e nje pike
+qe ndodhet ne planet e tij.
+
+Gjendja me 12.12.2026: 0 nga 2.326 lokacione kane koordinata. Butoni
+"Hap ne harte" ekziston por nuk i shfaqet askujt derisa terreni t'i mbushe.
 
 ## Struktura e frontend-it
 

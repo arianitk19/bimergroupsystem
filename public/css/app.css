@@ -662,3 +662,8 @@ a{color:var(--sky-ink)}
   .usr__act select{height:44px}
   .srch__x{width:42px;height:42px;top:0;right:0}
 }
+
+/* Ruajtja e lokacionit te detajet e pikes. */
+.det__loc{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.det__loc .act{align-self:flex-start;min-height:44px}
+.det__locn{font-size:13px;color:var(--ink-mute);line-height:1.4}
