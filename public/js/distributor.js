@@ -1,0 +1,198 @@
+/* =====================================================================
+   Paneli i distributorit.
+   Puna e tij eshte nje rrjedhe e vetme: merr porosine, shko, dorezo —
+   ose shenoje pse nuk u dorezua. Prandaj ekrani ka tre gjendje dhe asgje
+   me shume, dhe çdo porosi ka vetem veprimin qe i takon tani.
+   ===================================================================== */
+import { sb } from './core/sb.js';
+import { el, setBusy, showAlert, hideAlert, escapeHtml,
+         ditaJavës, dataPaVit, dataShkurt, ora } from './core/ui.js';
+
+const PAMJET = [
+  { id: 'reja',     etiketa: 'Të reja',  status: 'ne_pritje' },
+  { id: 'imja',     etiketa: 'Tek unë',  status: 'ne_distribuim' },
+  { id: 'mbyllura', etiketa: 'Sot',      status: null }
+];
+
+let view, profile, pamja = 'reja', seria = 0;
+
+function gabim(e) {
+  const m = (e && e.message || '').toLowerCase();
+  if (m.includes('failed to fetch') || m.includes('network'))
+    return 'Nuk ka lidhje me serverin. Provo përsëri.';
+  return (e && e.message) || 'Diçka nuk shkoi. Provo përsëri.';
+}
+
+const sotISO = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')
+       + '-' + String(d.getDate()).padStart(2,'0');
+};
+
+/* ------------------------------------------------------------ guacka */
+function skelet() {
+  view.innerHTML = `
+    <div class="bar">
+      <div class="bar__row"><span class="bar__plan">Distribuimi</span></div>
+      <div class="bar__meta">${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(dataPaVit(new Date()))}</div>
+      <div class="tabs" role="tablist">
+        ${PAMJET.map(p => `<button role="tab" type="button" data-v="${p.id}"
+            aria-selected="${p.id === pamja}">${escapeHtml(p.etiketa)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="alert" id="al" role="alert" hidden></div>
+    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+
+  view.querySelectorAll('[data-v]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (pamja === b.dataset.v) return;
+      pamja = b.dataset.v;
+      view.querySelectorAll('[data-v]').forEach(x =>
+        x.setAttribute('aria-selected', String(x.dataset.v === pamja)));
+      ngarko();
+    }));
+}
+
+/* ------------------------------------------------------------ lista */
+async function ngarko() {
+  const out = el('#out'), al = el('#al');
+  const imja = ++seria;
+  hideAlert(al);
+  out.innerHTML = '<p class="empty">Po ngarkohet…</p>';
+
+  const p = PAMJET.find(x => x.id === pamja);
+  const args = p.status ? { p_status: p.status } : { p_date: sotISO() };
+
+  const { data, error } = await sb.rpc('distributor_orders', args);
+  if (imja !== seria) return;
+  if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+
+  let lista = data || [];
+  if (pamja === 'imja')     lista = lista.filter(o => o.imja);
+  if (pamja === 'mbyllura') lista = lista.filter(o => o.status === 'e_dorezuar'
+                                                   || o.status === 'e_paderguar');
+
+  if (!lista.length) {
+    out.innerHTML = `<p class="empty">${
+      pamja === 'reja'     ? 'Asnjë porosi e re.'
+    : pamja === 'imja'     ? 'Nuk ke asnjë porosi në dorë.'
+                           : 'Ende asnjë porosi e mbyllur sot.'}</p>`;
+    return;
+  }
+
+  let html = '<ul class="lst">';
+  for (const o of lista) {
+    const urgjente = o.urgency === 'urgjente';
+    const ku = [o.territory_name, o.plan_title].filter(Boolean).map(escapeHtml).join(' · ');
+    const koha = o.status === 'e_dorezuar' && o.delivered_at
+        ? 'dorëzuar ' + ora(new Date(o.delivered_at))
+      : o.status === 'e_paderguar' ? 'nuk u dorëzua'
+      : o.picked_up_at ? 'marrë ' + ora(new Date(o.picked_up_at))
+      : dataShkurt(new Date(o.order_date + 'T00:00:00'));
+
+    html += `<li class="ord${urgjente ? ' ord--urgjente' : ''}" data-o="${o.order_id}">
+      <div class="ord__top">
+        <span class="ord__name">${escapeHtml(o.client_name || '(pa emër)')}</span>
+        ${urgjente ? '<span class="flamur">urgjente</span>' : ''}
+      </div>
+      ${o.address_text ? `<div class="ord__adr">${escapeHtml(o.address_text)}${
+        (o.latitude != null && o.longitude != null)
+          ? ` · <a target="_blank" rel="noopener"
+                href="https://www.google.com/maps/search/?api=1&query=${o.latitude},${o.longitude}">hartë</a>` : ''
+      }</div>` : ''}
+      ${o.note ? `<div class="ord__note">${escapeHtml(o.note)}</div>` : ''}
+      ${o.undelivered_reason ? `<div class="ord__arsye">${escapeHtml(o.undelivered_reason)}</div>` : ''}
+      <div class="ord__fund">
+        <span class="ord__ku">${ku}${ku ? ' · ' : ''}${escapeHtml(koha)}</span>
+        <span class="ord__act">${butonat(o)}</span>
+      </div>
+    </li>`;
+  }
+  out.innerHTML = html + '</ul>';
+
+  out.querySelectorAll('[data-s]').forEach(b =>
+    b.addEventListener('click', () => vendos(b, b.closest('.ord').dataset.o,
+                                            b.dataset.s, b.dataset.emri)));
+}
+
+function butonat(o) {
+  if (o.status === 'ne_pritje')
+    return `<button class="act" data-s="ne_distribuim">Merr</button>`;
+  if (o.status === 'ne_distribuim')
+    return `<button class="act act--quiet" data-s="e_paderguar"
+              data-emri="${escapeHtml(o.client_name || '')}">Nuk u dorëzua</button>
+            <button class="act act--ok" data-s="e_dorezuar">Dorëzova</button>`;
+  return `<button class="act act--quiet" data-s="ne_distribuim">Kthe në dorë</button>`;
+}
+
+/* ---------------------------------------------------------- veprimet */
+async function vendos(btn, orderId, status, emri) {
+  if (status === 'e_paderguar') return sheetArsyeja(orderId, emri);
+
+  const al = el('#al'); hideAlert(al);
+  const teksti = btn.textContent;
+  setBusy(btn, true, '…');
+  try {
+    const { error } = await sb.rpc('set_order_status',
+      { p_order_id: orderId, p_status: status });
+    if (error) throw error;
+    await ngarko();
+  } catch (e) {
+    setBusy(btn, false, teksti);
+    showAlert(al, gabim(e));
+  }
+}
+
+function sheetArsyeja(orderId, emri) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet';
+  wrap.innerHTML = `<div class="sheet__veil" data-x></div>
+    <div class="sheet__box" role="dialog" aria-modal="true">
+      <div class="sheet__h">Nuk u dorëzua</div>
+      <div class="sheet__sub">${escapeHtml(emri || '')}</div>
+      <div class="alert" id="sAl" role="alert" hidden></div>
+      <div class="field" style="margin-top:16px">
+        <label class="field__label" for="ars">Arsyeja</label>
+        <textarea id="ars" placeholder="p.sh. lokali i mbyllur, klienti e anuloi"></textarea>
+      </div>
+      <div class="sheet__btns">
+        <button class="btn btn--ghost2" data-x type="button">Anulo</button>
+        <button class="btn" id="ruaj" type="button">Ruaj</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
+  function esc(e) { if (e.key === 'Escape') close(); }
+  wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
+  document.addEventListener('keydown', esc);
+
+  const sAl = wrap.querySelector('#sAl');
+  const ta = wrap.querySelector('#ars');
+  const ruaj = wrap.querySelector('#ruaj');
+  ta.focus();
+
+  ruaj.addEventListener('click', async () => {
+    hideAlert(sAl);
+    const v = ta.value.trim();
+    if (!v) { ta.setAttribute('aria-invalid','true'); return showAlert(sAl, 'Shkruaj arsyen.'); }
+    setBusy(ruaj, true, 'Po ruaj…');
+    try {
+      const { error } = await sb.rpc('set_order_status',
+        { p_order_id: orderId, p_status: 'e_paderguar', p_reason: v });
+      if (error) throw error;
+      close();
+      await ngarko();
+    } catch (e) {
+      setBusy(ruaj, false, 'Ruaj');
+      showAlert(sAl, gabim(e));
+    }
+  });
+}
+
+/* --------------------------------------------------------- hyrja */
+export async function renderDistributor(node, prof) {
+  view = node; profile = prof; pamja = 'reja';
+  skelet();
+  await ngarko();
+}

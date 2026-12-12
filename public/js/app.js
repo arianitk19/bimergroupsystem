@@ -1,0 +1,153 @@
+import { sb } from './core/sb.js';
+import { requireProfile, signOut } from './core/auth.js';
+import { el, setBusy, showAlert, hideAlert } from './core/ui.js';
+import { registerSW } from './core/pwa.js';
+import { renderAgjent } from './agjent.js';
+import { renderMenaxher } from './menaxher.js';
+import { renderDistributor } from './distributor.js';
+import { renderAdmin } from './admin.js';
+
+registerSW();
+
+const ROLE_SQ = {
+  agjent: 'Agjent', menaxher: 'Menaxher',
+  distributor: 'Distributor', super_admin: 'Administrator'
+};
+
+const view = el('#view');
+let profile = null;
+
+el('#out').addEventListener('click', async () => {
+  await signOut();
+  location.replace('/?e=dole');
+});
+
+function emri(p) {
+  return [p.first_name, p.last_name].filter(Boolean).join(' ') || p.username;
+}
+
+/* ------------------------------------------------ ndrrimi i fjalekalimit */
+function viewPasswordChange() {
+  view.innerHTML = `
+    <section class="pw">
+      <h2>Vendos një fjalëkalim të ri</h2>
+      <p>Fjalëkalimi i parë është i përkohshëm. Vendos një që e di vetëm ti para se të vazhdosh.</p>
+      <div class="alert" id="pwAlert" role="alert" hidden></div>
+      <div class="field">
+        <label class="field__label" for="pw1">Fjalëkalimi i ri</label>
+        <div class="field__box"><input id="pw1" type="password" autocomplete="new-password"></div>
+        <div class="meter" id="meter"><span></span><span></span><span></span><span></span></div>
+        <p class="field__hint" id="hint">Të paktën 8 shkronja ose numra.</p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="pw2">Përsërite</label>
+        <div class="field__box"><input id="pw2" type="password" autocomplete="new-password"></div>
+      </div>
+      <button class="btn" id="pwSave" type="button">Ruaj dhe vazhdo</button>
+    </section>`;
+
+  const pw1 = el('#pw1'), pw2 = el('#pw2'), save = el('#pwSave'), box = el('#pwAlert');
+  const meter = el('#meter').children, hint = el('#hint');
+
+  pw1.addEventListener('input', () => {
+    const v = pw1.value;
+    let s = 0;
+    if (v.length >= 8) s++;
+    if (/[a-zë]/i.test(v) && /\d/.test(v)) s++;
+    if (v.length >= 12) s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    for (let i = 0; i < 4; i++) {
+      meter[i].className = i < s ? (s <= 1 ? 'warn' : 'on') : '';
+    }
+    hint.textContent = v.length < 8
+      ? 'Të paktën 8 shkronja ose numra.'
+      : (s <= 1 ? 'I dobët — shto numra ose shkronja të tjera.'
+               : s === 2 ? 'I pranueshëm.' : 'I fortë.');
+  });
+
+  save.addEventListener('click', async () => {
+    hideAlert(box);
+    if (pw1.value.length < 8) return showAlert(box, 'Fjalëkalimi duhet të ketë të paktën 8 karaktere.');
+    if (pw1.value !== pw2.value) return showAlert(box, 'Të dy fjalëkalimet nuk përputhen.');
+
+    setBusy(save, true, 'Po ruaj…');
+    try {
+      const { error } = await sb.auth.updateUser({ password: pw1.value });
+      if (error) throw error;
+      const { error: e2 } = await sb.from('profiles')
+        .update({ must_change_password: false }).eq('id', profile.id);
+      if (e2) throw e2;
+      profile.must_change_password = false;
+      const dest = HASH[profile.role] || '#/agjent';
+      if (location.hash === dest) render();
+      else location.hash = dest;
+    } catch (err) {
+      setBusy(save, false, 'Ruaj dhe vazhdo');
+      const m = (err.message || '').toLowerCase();
+      showAlert(box,
+        m.includes('should be different')
+          ? 'Fjalëkalimi i ri duhet të jetë ndryshe nga i vjetri.'
+        : m.includes('failed to fetch') || m.includes('network')
+          ? 'Nuk ka lidhje me serverin. Kontrollo internetin dhe provo përsëri.'
+        : m.includes('weak') || m.includes('at least')
+          ? 'Fjalëkalimi është shumë i dobët. Zgjidh një më të gjatë.'
+          : 'Fjalëkalimi nuk u ndërrua. Provo përsëri.');
+    }
+  });
+}
+
+const HASH = {
+  agjent: '#/agjent', menaxher: '#/menaxher',
+  distributor: '#/distributor', super_admin: '#/admin'
+};
+
+const ROUTES = {
+  '#/fjalekalimi': viewPasswordChange,
+  '#/agjent':      () => renderAgjent(view, profile),
+  '#/menaxher':    () => renderMenaxher(view, profile),
+  '#/distributor': () => renderDistributor(view, profile),
+  '#/admin':       () => renderAdmin(view, profile)
+};
+
+/* Ruteri eshte edhe roja: nje rol nuk hyn dot ne panelin e nje roli tjeter
+   duke shkruar hash-in me dore, dhe askush nuk e kalon dot ekranin e
+   fjalekalimit. Kjo eshte vetem rehati — mbrojtja e vertete eshte RLS. */
+function render() {
+  if (profile.must_change_password) {
+    if (location.hash !== '#/fjalekalimi') history.replaceState(null, '', '#/fjalekalimi');
+    viewPasswordChange();
+    return;
+  }
+
+  const mine = HASH[profile.role] || '#/agjent';
+  const wanted = location.hash;
+
+  if (wanted !== mine) { history.replaceState(null, '', mine); }
+  ROUTES[mine]();
+}
+
+/* Shirit i hollë kur s'ka lidhje. Agjenti duhet ta dijë pse lista nuk
+   ngarkohet, në vend që të mendojë se sistemi është prishur. */
+function shfaqOffline() {
+  if (document.getElementById('netbar')) return;
+  const b = document.createElement('div');
+  b.id = 'netbar'; b.className = 'netbar'; b.setAttribute('role', 'status');
+  b.textContent = 'Pa lidhje me internetin — të dhënat e reja nuk ngarkohen.';
+  document.querySelector('.app').prepend(b);
+}
+
+window.addEventListener('online',  () => { const b = el('#netbar'); if (b) b.remove(); });
+window.addEventListener('offline', shfaqOffline);
+
+(async () => {
+  try {
+    profile = await requireProfile();
+  } catch (_) {
+    return;                       // requireProfile e ka bere ridrejtimin
+  }
+  el('#who').textContent = emri(profile);
+  el('#role').textContent = ROLE_SQ[profile.role] || profile.role;
+  if (profile.offline) shfaqOffline();
+  render();
+  window.addEventListener('hashchange', render);
+})();

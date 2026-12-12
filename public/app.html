@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bimer Group</title>
+<meta name="theme-color" content="#46463e">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/assets/icon-192.png">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <img class="top__logo" src="/assets/logo.png" alt="Bimer Group">
+    <div class="top__who">
+      <div class="top__name" id="who">&nbsp;</div>
+      <div class="top__role" id="role">&nbsp;</div>
+    </div>
+    <button class="top__out" id="out" aria-label="Dil nga sistemi" title="Dil">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+      </svg>
+    </button>
+  </header>
+  <main class="page"><div class="page__inner" id="view"></div></main>
+</div>
+
+<script src="/vendor/supabase.js"></script>
+<script src="/js/core/config.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

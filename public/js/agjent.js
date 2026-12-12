@@ -1,0 +1,654 @@
+/* =====================================================================
+   Paneli i agjentit.
+   Dy pamje: zgjedhja e planit dhe lista e dites. Prioriteti eshte telefoni
+   dhe sa me pak prekje: nje prekje per Check-in, nje per Check-out.
+   ===================================================================== */
+import { sb } from './core/sb.js';
+import { el, setBusy, showAlert, hideAlert, escapeHtml,
+         DITET, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora } from './core/ui.js';
+
+const PLANI_KEY = 'bimer.plani';
+
+const sv = (d, extra) => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+  + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
+  + 'aria-hidden="true">' + d + '</svg>';
+const ICON = {
+  plus: sv('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  sort: sv('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="m3 8 2-2 2 2"/><path d="m3 16 2 2 2-2"/>'),
+  grip: sv('<circle cx="9" cy="7" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="9" cy="17" r="1.3"/><circle cx="15" cy="7" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="15" cy="17" r="1.3"/>')
+};
+
+let view, profile, plani = null, rreshtat = [], filtri = '';
+let onBack = null;   // kur paneli hapet nga menaxheri, kthimi shkon atje
+/* Nje veprim ne nje kohe. Pas çdo veprimi lista rivizatohet, keshtu qe nje
+   prekje e dyte ne te njejtin vend do te binte mbi nje buton tjeter — p.sh.
+   Check-out mbi nje vizite qe sapo u hap. */
+let punon = false;
+/* Çasti i fundit kur lista u rivizatua. Nje prekje brenda nje çerek sekonde
+   pas rivizatimit nuk eshte zgjedhje e agjentit — eshte prekja e dyte e se
+   njejtes levizje, qe tani bie mbi nje buton tjeter. Shpërfillet. */
+let uVizatua = 0;
+const FRENIM = 400;
+
+/* ------------------------------------------------------------ ndihmes */
+const sot = () => dataPaVit(new Date());
+
+function statusLabel(s) {
+  return s === 'nderprere' ? 'bashkëpunim i ndërprerë'
+       : s === 'jo'        ? 'jo bashkëpunuese'
+       : s === 'paplotesuar' ? 'e paplotësuar'
+       : '';
+}
+
+/* Kater shenjat lexohen nga e vjetra te e reja, si kolonat e datave ne Excel.
+   E gjelber = vizite me porosi, e zbrazet = vizite pa porosi,
+   e kuqe = vizite e anuluar, gri = s'ka vizite. */
+function marksHtml(lastFour) {
+  const v = (Array.isArray(lastFour) ? lastFour.slice(0, 4) : []).slice().reverse();
+  const fjalë = [];
+  let out = '';
+  for (let i = 0; i < 4; i++) {
+    const x = v[i];
+    let kl = '', tekst = 'pa vizitë';
+    if (x) {
+      if (x.status === 'anuluar') { kl = ' mark--x'; tekst = 'e anuluar'; }
+      else if (x.has_order)       { kl = ' mark--v'; tekst = 'me porosi'; }
+      else                        { kl = ' mark--p'; tekst = 'pa porosi'; }
+    }
+    fjalë.push(tekst);
+    out += '<span class="mark' + kl + '"></span>';
+  }
+  return '<span class="marks" role="img" aria-label="Katër vizitat e fundit: '
+       + fjalë.join(', ') + '" title="Katër vizitat e fundit: ' + fjalë.join(', ')
+       + '">' + out + '</span>';
+}
+
+function gabim(e) {
+  const m = (e && e.message || '').toLowerCase();
+  if (m.includes('failed to fetch') || m.includes('network'))
+    return 'Nuk ka lidhje me serverin. Provo përsëri.';
+  return (e && e.message) || 'Diçka nuk shkoi. Provo përsëri.';
+}
+
+/* ------------------------------------------------- pamja: zgjidh planin */
+async function viewPlanPicker() {
+  view.innerHTML = `
+    <div class="bar" style="top:57px">
+      <div class="bar__row"><span class="bar__plan">Zgjidh planin e ditës</span></div>
+      <div class="bar__meta">Sot është ${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(sot())}</div>
+      <div class="srch">
+        <input id="q" type="search" placeholder="Kërko planin…" autocomplete="off"
+               autocapitalize="none" spellcheck="false">
+      </div>
+    </div>
+    <div class="alert" id="al" role="alert" hidden></div>
+    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+
+  const out = el('#out'), al = el('#al');
+
+  const { data, error } = await sb
+    .from('route_plans')
+    .select('id, original_title, workday, sheet_order, territories(name, regions(name))')
+    .order('workday', { ascending: true })
+    .order('sheet_order', { ascending: true });
+
+  if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+  if (!data.length) {
+    out.innerHTML = `<p class="empty">Nuk ka asnjë plan të caktuar për ty.<br>
+      Administratori duhet të të caktojë rajonin në panelin e përdoruesve.</p>`;
+    return;
+  }
+
+  const draw = () => {
+    const f = filtri.trim().toLowerCase();
+    const lista = f
+      ? data.filter(p => (p.original_title + ' ' + (p.territories?.name || '')).toLowerCase().includes(f))
+      : data;
+    if (!lista.length) { out.innerHTML = '<p class="empty">Asnjë plan nuk përputhet.</p>'; return; }
+
+    let html = '<ul class="plans">', dita = null;
+    for (const p of lista) {
+      if (p.workday !== dita) {
+        dita = p.workday;
+        html += `<li class="plans__day">${escapeHtml(DITET[dita] || 'pa ditë')}</li>`;
+      }
+      const terr = p.territories?.name || '';
+      html += `<li><button type="button" data-id="${p.id}">
+          <span>${escapeHtml(p.original_title)}</span>
+          <span class="plans__n">${escapeHtml(terr)}</span>
+        </button></li>`;
+    }
+    out.innerHTML = html + '</ul>';
+    out.querySelectorAll('button[data-id]').forEach(b =>
+      b.addEventListener('click', () => hapPlanin(b.dataset.id)));
+  };
+
+  el('#q').addEventListener('input', (e) => { filtri = e.target.value; draw(); });
+  filtri = ''; draw();
+}
+
+function hapPlanin(id) {
+  try { localStorage.setItem(PLANI_KEY, id); } catch (_) {}
+  filtri = '';
+  viewDita(id);
+}
+
+/* ------------------------------------------------------ pamja: lista e dites */
+async function viewDita(planId) {
+  view.innerHTML = `
+    <div class="bar">
+      <div class="bar__row">
+        <span class="bar__plan" id="pName">…</span>
+        <button class="bar__swap" id="swap" type="button">${onBack ? 'Kthehu' : 'Ndrysho'}</button>
+      </div>
+      <div class="bar__meta" id="pMeta">${escapeHtml(sot())}</div>
+      <div class="bar__bar"><span class="bar__fill" id="pFill" style="width:0"></span></div>
+      <div class="srch">
+        <input id="q" type="search" placeholder="Kërko pikën…" autocomplete="off"
+               autocapitalize="none" spellcheck="false">
+        <button class="srch__x" id="qx" type="button" aria-label="Pastro" hidden>×</button>
+      </div>
+      <div class="bar__acts">
+        <button class="chip" id="shto" type="button">${ICON.plus} Shto pikë</button>
+        <button class="chip" id="rendit" type="button">${ICON.sort} Rendit</button>
+      </div>
+    </div>
+    <div class="alert" id="al" role="alert" hidden></div>
+    <div id="out"><p class="empty">Po ngarkohet…</p></div>`;
+
+  el('#shto').addEventListener('click', sheetShtoPike);
+  el('#rendit').addEventListener('click', hapRenditjen);
+
+  el('#swap').addEventListener('click', () => {
+    if (onBack) { onBack(); return; }
+    try { localStorage.removeItem(PLANI_KEY); } catch (_) {}
+    plani = null; viewPlanPicker();
+  });
+  const q = el('#q'), qx = el('#qx');
+  if (filtri) { q.value = filtri; qx.hidden = false; }
+  q.addEventListener('input', () => {
+    filtri = q.value; qx.hidden = !q.value; vizato();
+  });
+  qx.addEventListener('click', () => { q.value = ''; filtri = ''; qx.hidden = true; vizato(); q.focus(); });
+
+  await ngarko(planId);
+}
+
+async function ngarko(planId) {
+  const al = el('#al'); hideAlert(al);
+  if (!onBack) { try { localStorage.setItem(PLANI_KEY, planId); } catch (_) {} }
+
+  const [{ data: p, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
+    sb.from('route_plans')
+      .select('id, original_title, workday, territories(name, regions(name))')
+      .eq('id', planId).single(),
+    sb.rpc('get_route_plan_day', { p_route_plan_id: planId })
+  ]);
+
+  if (e1 || e2) {
+    el('#out').innerHTML = '';
+    // Plani mund te mos i perkase me ketij agjenti: e heqim nga kujtesa.
+    try { localStorage.removeItem(PLANI_KEY); } catch (_) {}
+    return showAlert(al, gabim(e1 || e2));
+  }
+
+  plani = p;
+  rreshtat = rows || [];
+  el('#pName').textContent = p.original_title;
+  const terr = p.territories?.name;
+  const rajon = p.territories?.regions?.name;
+  el('#pMeta').textContent = [terr, rajon].filter(Boolean).join(' · ') + ' — ' + sot();
+  vizato();
+}
+
+function vizato() {
+  const out = el('#out');
+  const f = filtri.trim().toLowerCase();
+  const lista = f ? rreshtat.filter(r => (r.name || '').toLowerCase().includes(f)) : rreshtat;
+
+  const bere = rreshtat.filter(r => r.done_today).length;
+  el('#pFill').style.width = rreshtat.length ? (bere / rreshtat.length * 100) + '%' : '0';
+  el('#pMeta').dataset.n = bere;
+
+  const meta = el('#pMeta');
+  const bazë = meta.textContent.split(' — ')[0];
+  meta.textContent = bazë + ' — ' + bere + ' nga ' + rreshtat.length + ' të vizituara';
+
+  if (!lista.length) {
+    out.innerHTML = `<p class="empty">${f ? 'Asnjë pikë nuk përputhet.' : 'Ky plan nuk ka pika.'}</p>`;
+    return;
+  }
+
+  let html = '<ul class="lst">';
+  for (const r of lista) {
+    const klasa = r.open_visit_id ? ' row--hapur' : (r.done_today ? ' row--bere' : '');
+    const st = statusLabel(r.cooperation_status);
+    const bazë = [r.address_text, r.type_code].filter(Boolean).map(escapeHtml).join(' · ');
+    const stHtml = st
+      ? (bazë ? ' · ' : '') +
+        `<b class="${r.cooperation_status === 'nderprere' ? 'st--x' : 'st--o'}">${escapeHtml(st)}</b>`
+      : '';
+
+    html += `<li class="row${klasa}" data-c="${r.client_id}">
+      <span class="row__nr">${r.original_nr ?? ''}</span>
+      <span class="row__body" role="button" tabindex="0">
+        <span class="row__name">${escapeHtml(r.name || '(pa emër)')}</span>
+        ${(bazë || stHtml) ? `<span class="row__meta">${bazë}${stHtml}</span>` : ''}
+      </span>
+      <span class="row__side">
+        ${marksHtml(r.last_four)}
+        ${r.open_visit_id
+          ? `<button class="act act--out" data-out="${r.open_visit_id}" data-c="${r.client_id}">Check-out</button>`
+          : r.done_today
+            ? '<span class="tag">✓ vizituar sot</span>'
+            : `<button class="act" data-in="${r.client_id}">Check-in</button>`}
+      </span>
+    </li>`;
+  }
+  out.innerHTML = html + '</ul>';
+  uVizatua = Date.now();
+
+  out.querySelectorAll('.row__body').forEach(b => {
+    const hap = () => sheetDetaje(b.closest('.row').dataset.c);
+    b.addEventListener('click', hap);
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hap(); }
+    });
+  });
+  out.querySelectorAll('[data-in]').forEach(b =>
+    b.addEventListener('click', () => checkIn(b, b.dataset.in)));
+  out.querySelectorAll('[data-out]').forEach(b =>
+    b.addEventListener('click', () => sheetCheckOut(b.dataset.out, b.dataset.c)));
+}
+
+/* ------------------------------------------------------------- veprimet */
+function pozicioni() {
+  // GPS-i eshte ndihmese, jo kusht: nese nuk jepet, vizita regjistrohet njesoj.
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res({});
+    const t = setTimeout(() => res({}), 4000);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(t); res({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+      () => { clearTimeout(t); res({}); },
+      { enableHighAccuracy: true, timeout: 3500, maximumAge: 30000 }
+    );
+  });
+}
+
+async function checkIn(btn, clientId) {
+  if (punon || Date.now() - uVizatua < FRENIM) return;
+  punon = true;
+  const al = el('#al'); hideAlert(al);
+  setBusy(btn, true, '…');
+  try {
+    const { lat, lng } = await pozicioni();
+    const { error } = await sb.rpc('check_in', {
+      p_client_id: clientId, p_route_plan_id: plani.id, p_lat: lat ?? null, p_lng: lng ?? null
+    });
+    if (error) throw error;
+    await ngarko(plani.id);
+  } catch (e) {
+    setBusy(btn, false, 'Check-in');
+    showAlert(al, gabim(e));
+  } finally {
+    punon = false;
+  }
+}
+
+function sheetCheckOut(visitId, clientId) {
+  if (punon || Date.now() - uVizatua < FRENIM) return;
+  const r = rreshtat.find(x => x.client_id === clientId) || {};
+  let porosi = false, urgjenca = 'normale';
+
+  const wrap = fletë(`
+      <div class="sheet__h">${escapeHtml(r.name || 'Mbyll vizitën')}</div>
+      <div class="sheet__sub">Shëno çfarë ndodhi në këtë pikë.</div>
+      <div class="alert" id="sAl" role="alert" hidden></div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="field__label" for="cmt">Koment</label>
+        <textarea id="cmt" placeholder="Jo i detyrueshëm"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field__label">A la porosi?</span>
+        <div class="seg">
+          <button type="button" id="pJo"  aria-pressed="true">Jo</button>
+          <button type="button" id="pPo"  aria-pressed="false">Po</button>
+        </div>
+      </div>
+
+      <div id="porosiBox" hidden>
+        <div class="field">
+          <label class="field__label" for="ord">Porosia</label>
+          <textarea id="ord" placeholder="p.sh. 10 arka Serenata Triplo"></textarea>
+        </div>
+        <div class="field">
+          <span class="field__label">Urgjenca</span>
+          <div class="seg">
+            <button type="button" id="uN" aria-pressed="true">Normale</button>
+            <button type="button" id="uU" aria-pressed="false">Urgjente</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet__btns">
+        <button class="btn btn--ghost2" data-x type="button">Anulo</button>
+        <button class="btn" id="ruaj" type="button">Mbyll vizitën</button>
+      </div>`);
+
+  const sAl = wrap.querySelector('#sAl');
+  const close = () => wrap.querySelector('[data-x]').click();
+
+  const pJo = wrap.querySelector('#pJo'), pPo = wrap.querySelector('#pPo');
+  const box = wrap.querySelector('#porosiBox');
+  pJo.addEventListener('click', () => { porosi = false; pJo.setAttribute('aria-pressed','true');
+    pPo.setAttribute('aria-pressed','false'); box.hidden = true; });
+  pPo.addEventListener('click', () => { porosi = true; pPo.setAttribute('aria-pressed','true');
+    pJo.setAttribute('aria-pressed','false'); box.hidden = false; wrap.querySelector('#ord').focus(); });
+
+  const uN = wrap.querySelector('#uN'), uU = wrap.querySelector('#uU');
+  uN.addEventListener('click', () => { urgjenca='normale'; uN.setAttribute('aria-pressed','true'); uU.setAttribute('aria-pressed','false'); });
+  uU.addEventListener('click', () => { urgjenca='urgjente'; uU.setAttribute('aria-pressed','true'); uN.setAttribute('aria-pressed','false'); });
+
+  const ruaj = wrap.querySelector('#ruaj');
+  ruaj.addEventListener('click', async () => {
+    hideAlert(sAl);
+    const nota = wrap.querySelector('#ord').value.trim();
+    if (porosi && !nota) {
+      return showAlert(sAl, 'Shkruaj çfarë porositi, ose zgjidh "Jo".');
+    }
+    if (punon) return;
+    punon = true;
+    setBusy(ruaj, true, 'Po ruaj…');
+    try {
+      const { lat, lng } = await pozicioni();
+      const { error } = await sb.rpc('check_out', {
+        p_visit_id: visitId,
+        p_comment: wrap.querySelector('#cmt').value.trim() || null,
+        p_has_order: porosi,
+        p_order_note: porosi ? nota : null,
+        p_urgency: urgjenca,
+        p_lat: lat ?? null, p_lng: lng ?? null
+      });
+      if (error) throw error;
+      close();
+      await ngarko(plani.id);
+    } catch (e) {
+      setBusy(ruaj, false, 'Mbyll vizitën');
+      showAlert(sAl, gabim(e));
+    } finally {
+      punon = false;
+    }
+  });
+
+  wrap.querySelector('#cmt').focus();
+}
+
+
+/* ===================================================== rirenditja e planit */
+function hapRenditjen() {
+  const out = el('#out');
+  const q = el('#q'); if (q) { q.value = ''; filtri = ''; }
+  el('#rendit').classList.add('chip--on');
+  el('#shto').disabled = true;
+
+  const rend = rreshtat.slice();
+  out.innerHTML =
+    `<p class="udhezim" role="status">Tërhiqe pikën nga shenja në të djathtë për ta zhvendosur.
+       Numrat e Excel-it nuk ndryshojnë.</p>
+     <ul class="rend" id="rl">` +
+    rend.map(r => `<li data-id="${r.route_plan_client_id}">
+        <span class="rend__nr">${r.original_nr ?? '+'}</span>
+        <span class="rend__name">${escapeHtml(r.name || '(pa emër)')}</span>
+        <span class="rend__grip" data-grip tabindex="0" role="button"
+              aria-label="Zhvendos ${escapeHtml(r.name || '')}">${ICON.grip}</span>
+      </li>`).join('') +
+    `</ul>
+     <div class="sheet__btns" style="margin-top:20px">
+       <button class="btn btn--ghost2" id="rAnulo" type="button">Anulo</button>
+       <button class="btn" id="rRuaj" type="button">Ruaj renditjen</button>
+     </div>
+     <div class="alert" id="rAl" role="alert" hidden></div>`;
+
+  terhiq(el('#rl'));
+  el('#rAnulo').addEventListener('click', mbyllRenditjen);
+  el('#rRuaj').addEventListener('click', ruajRenditjen);
+}
+
+function mbyllRenditjen() {
+  el('#rendit').classList.remove('chip--on');
+  el('#shto').disabled = false;
+  vizato();
+}
+
+async function ruajRenditjen() {
+  const btn = el('#rRuaj'), al = el('#rAl');
+  hideAlert(al);
+  const ids = [...el('#rl').children].map(li => li.dataset.id);
+
+  setBusy(btn, true, 'Po ruaj…');
+  try {
+    const { error } = await sb.rpc('reorder_plan_clients', {
+      p_route_plan_id: plani.id, p_ids: ids
+    });
+    if (error) throw error;
+    el('#rendit').classList.remove('chip--on');
+    el('#shto').disabled = false;
+    await ngarko(plani.id);
+  } catch (e) {
+    setBusy(btn, false, 'Ruaj renditjen');
+    showAlert(al, gabim(e));
+  }
+}
+
+/* Tërheqja punon njësoj me gisht dhe me mi: rreshti zhvendoset në DOM sapo
+   kalon mesin e fqinjit, kështu që rri gjithmonë nën gisht. */
+function terhiq(ul) {
+  let li = null;
+
+  ul.addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('[data-grip]');
+    if (!grip) return;
+    e.preventDefault();
+    li = grip.closest('li');
+    li.classList.add('lart');
+    grip.setPointerCapture(e.pointerId);
+  });
+
+  ul.addEventListener('pointermove', (e) => {
+    if (!li) return;
+    e.preventDefault();
+    const y = e.clientY;
+    for (const tjeter of ul.children) {
+      if (tjeter === li) continue;
+      const r = tjeter.getBoundingClientRect();
+      const mesi = r.top + r.height / 2;
+      if (y > r.top && y < mesi && tjeter.previousElementSibling !== li) {
+        ul.insertBefore(li, tjeter); break;
+      }
+      if (y > mesi && y < r.bottom && tjeter.nextElementSibling !== li) {
+        ul.insertBefore(li, tjeter.nextElementSibling); break;
+      }
+    }
+  });
+
+  const fund = () => { if (li) { li.classList.remove('lart'); li = null; } };
+  ul.addEventListener('pointerup', fund);
+  ul.addEventListener('pointercancel', fund);
+
+  // Tastiera: shigjetat lart/poshtë kur shenja është e fokusuar.
+  ul.addEventListener('keydown', (e) => {
+    const grip = e.target.closest('[data-grip]'); if (!grip) return;
+    const item = grip.closest('li');
+    if (e.key === 'ArrowUp' && item.previousElementSibling) {
+      e.preventDefault(); ul.insertBefore(item, item.previousElementSibling); grip.focus();
+    } else if (e.key === 'ArrowDown' && item.nextElementSibling) {
+      e.preventDefault(); ul.insertBefore(item.nextElementSibling, item); grip.focus();
+    }
+  });
+}
+
+/* ======================================================= shto pikë të re */
+async function sheetShtoPike() {
+  const { data: llojet } = await sb.from('client_types')
+    .select('code, label').order('code');
+
+  const wrap = fletë(`
+    <div class="sheet__h">Shto pikë të re</div>
+    <div class="sheet__sub">Pika shtohet në fund të planit ${escapeHtml(plani.original_title)}.</div>
+    <div class="alert" id="sAl" role="alert" hidden></div>
+
+    <div class="field" style="margin-top:16px">
+      <label class="field__label" for="nEmri">Emri i pikës</label>
+      <div class="field__box"><input id="nEmri" type="text" autocomplete="off"
+           autocapitalize="words" placeholder="p.sh. Marketi Besa"></div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="nAdr">Adresa</label>
+      <div class="field__box"><input id="nAdr" type="text" autocomplete="off"
+           placeholder="Jo e detyrueshme"></div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="nLloj">Lloji</label>
+      <div class="field__box"><select id="nLloj">
+        <option value="">— pa lloj —</option>
+        ${(llojet || []).map(t =>
+          `<option value="${escapeHtml(t.code)}">${escapeHtml(t.label || t.code)}</option>`).join('')}
+      </select></div>
+    </div>
+
+    <div class="sheet__btns">
+      <button class="btn btn--ghost2" data-x type="button">Anulo</button>
+      <button class="btn" id="nRuaj" type="button">Shto pikën</button>
+    </div>`);
+
+  const sAl = wrap.querySelector('#sAl');
+  const ruaj = wrap.querySelector('#nRuaj');
+  const emri = wrap.querySelector('#nEmri');
+  emri.focus();
+
+  ruaj.addEventListener('click', async () => {
+    hideAlert(sAl);
+    const v = emri.value.trim();
+    if (!v) { emri.setAttribute('aria-invalid','true'); emri.focus();
+              return showAlert(sAl, 'Shkruaj emrin e pikës.'); }
+    emri.removeAttribute('aria-invalid');
+
+    setBusy(ruaj, true, 'Po shtoj…');
+    try {
+      const { error } = await sb.rpc('add_plan_client', {
+        p_route_plan_id: plani.id,
+        p_name: v,
+        p_type_code: wrap.querySelector('#nLloj').value || null,
+        p_address: wrap.querySelector('#nAdr').value.trim() || null
+      });
+      if (error) throw error;
+      wrap.remove();
+      await ngarko(plani.id);
+    } catch (e) {
+      setBusy(ruaj, false, 'Shto pikën');
+      showAlert(sAl, gabim(e));
+    }
+  });
+}
+
+/* ========================================================= detajet e pikës */
+async function sheetDetaje(clientId) {
+  const r = rreshtat.find(x => x.client_id === clientId);
+  if (!r) return;
+
+  const koordinata = (r.latitude != null && r.longitude != null);
+  const rreshtaKv = [
+    ['Adresa', r.address_text || '—'],
+    ['Lloji', r.type_label || r.type_code || '—'],
+    ['Bashkëpunimi', statusLabel(r.cooperation_status) || 'bashkëpunuese'],
+    ['Nr. në Excel', r.original_nr ?? 'e shtuar nga terreni']
+  ];
+
+  const wrap = fletë(`
+    <div class="sheet__h">${escapeHtml(r.name || '(pa emër)')}</div>
+    <div class="det__kv">
+      ${rreshtaKv.map(([k, v]) =>
+        `<span class="det__k">${escapeHtml(k)}</span><span class="det__v">${escapeHtml(String(v))}</span>`).join('')}
+    </div>
+    ${koordinata ? `<a class="det__map" target="_blank" rel="noopener"
+        href="https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}">Hap në hartë</a>` : ''}
+
+    <div class="det__h">Katër vizitat e fundit</div>
+    <div id="dVizitat"><p class="det__none">Po ngarkohet…</p></div>
+
+    <div class="det__h">Komentet</div>
+    <div id="dKomentet"><p class="det__none">Po ngarkohet…</p></div>
+
+    <div class="sheet__btns">
+      <button class="btn btn--ghost2" data-x type="button">Mbyll</button>
+    </div>`);
+
+  const v = Array.isArray(r.last_four) ? r.last_four : [];
+  wrap.querySelector('#dVizitat').innerHTML = v.length
+    ? '<ul class="det__list">' + v.map(x => {
+        const d = x.check_in_at ? new Date(x.check_in_at) : null;
+        const kur = d ? dataGjatë(d) + ' · ' + ora(d) : '—';
+        const min = x.duration_seconds != null ? Math.round(x.duration_seconds / 60) + ' min' : '';
+        const si = x.status === 'anuluar' ? 'e anuluar'
+                 : x.has_order ? 'me porosi' : 'pa porosi';
+        const kl = x.status === 'anuluar' ? 'st--x' : (x.has_order ? 'st--v' : '');
+        return `<li><b class="${kl}">${escapeHtml(si)}</b>
+          <div class="det__when">${escapeHtml(kur)}${min ? ' · ' + escapeHtml(min) : ''}</div></li>`;
+      }).join('') + '</ul>'
+    : '<p class="det__none">Kjo pikë nuk ka vizita të regjistruara.</p>';
+
+  // visit_comments e mban vete client_id, prandaj filtri shkon drejtperdrejt:
+  // nuk ka nevoje per bashkim me visits dhe perputhet me politiken e RLS-se.
+  const { data: kom, error } = await sb
+    .from('visit_comments')
+    .select('body, created_at, is_for_distribution')
+    .eq('client_id', clientId)
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  wrap.querySelector('#dKomentet').innerHTML = error
+    ? `<p class="det__none">${escapeHtml(gabim(error))}</p>`
+    : (kom && kom.length)
+      ? '<ul class="det__list">' + kom.map(k => {
+          const d = new Date(k.created_at);
+          return `<li>${escapeHtml(k.body || '')}
+            <div class="det__when">${escapeHtml(dataShkurt(d))}${k.is_for_distribution ? ' · për distribuim' : ''}</div></li>`;
+        }).join('') + '</ul>'
+      : '<p class="det__none">Ende pa komente.</p>';
+}
+
+/* Fleta bazë: veli, mbyllja me Escape dhe me prekje jashtë. */
+function fletë(html) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet';
+  wrap.innerHTML = `<div class="sheet__veil" data-x></div>
+    <div class="sheet__box" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(wrap);
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
+  function esc(e) { if (e.key === 'Escape') close(); }
+  wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
+  document.addEventListener('keydown', esc);
+  return wrap;
+}
+
+/* ------------------------------------------------------------- hyrja */
+/**
+ * @param node   elementi ku vizatohet
+ * @param prof   profili i kycur
+ * @param opts   { planId, filtro, onBack } — i perdor menaxheri per te hapur
+ *               nje plan te caktuar, opsionalisht i filtruar te nje pike.
+ */
+export async function renderAgjent(node, prof, opts = {}) {
+  view = node; profile = prof;
+  onBack = opts.onBack || null;
+  filtri = opts.filtro || '';
+
+  if (opts.planId) { await viewDita(opts.planId); return; }
+
+  let ruajtur = null;
+  try { ruajtur = localStorage.getItem(PLANI_KEY); } catch (_) {}
+  if (ruajtur) await viewDita(ruajtur);
+  else await viewPlanPicker();
+}

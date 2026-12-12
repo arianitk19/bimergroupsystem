@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kyçu · Bimer Group</title>
+<meta name="theme-color" content="#46463e">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/assets/icon-192.png">
+<link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<main class="login">
+  <aside class="login__panel">
+    <img src="/assets/logo-light.png" alt="">
+    <p>Planet e ditës, vizitat dhe porositë e terrenit — në një vend të vetëm.</p>
+    <small>Sistemi i brendshëm i Bimer Group</small>
+  </aside>
+
+  <div class="login__main">
+    <div class="login__brand"><img src="/assets/logo.png" alt="Bimer Group"></div>
+
+    <form class="login__form" id="form" novalidate>
+      <h1 class="login__title">Kyçu në sistem</h1>
+      <p class="login__sub">Përdor emrin dhe mbiemrin tënd, të bashkuar.</p>
+
+      <div class="alert" id="alert" role="alert" hidden></div>
+
+      <div class="field">
+        <label class="field__label" for="username">Përdoruesi</label>
+        <div class="field__box">
+          <input id="username" name="username" type="text"
+                 autocomplete="username" autocapitalize="none" autocorrect="off"
+                 spellcheck="false" required placeholder="emrimbiemri">
+        </div>
+      </div>
+
+      <div class="field field--pw">
+        <label class="field__label" for="password">Fjalëkalimi</label>
+        <div class="field__box">
+          <input id="password" name="password" type="password"
+                 autocomplete="current-password" required>
+          <button type="button" class="field__peek" id="peek"
+                  aria-label="Shfaq fjalëkalimin" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="remember">
+        <span>Mbaje mend përdoruesin në këtë pajisje</span>
+      </label>
+
+      <button class="btn btn--block" id="submit" type="submit">Kyçu</button>
+
+      <p class="login__foot">
+        Ke harruar fjalëkalimin?
+        <button type="button" class="btn btn--ghost" id="reset">Kërko rivendosje</button>
+      </p>
+    </form>
+  </div>
+</main>
+
+<script src="/vendor/supabase.js"></script>
+<script src="/js/core/config.js"></script>
+<script type="module" src="/js/login.js"></script>
+</body>
+</html>

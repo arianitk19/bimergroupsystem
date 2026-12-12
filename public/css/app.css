@@ -1,0 +1,514 @@
+/* =====================================================================
+   BIMER GROUP — stilet
+   Paleta vjen nga logoja: olive-charcoal #46463E dhe sky #80C2DA.
+   Lista eshte produkti. Prandaj: pa karta, pa hije, vetem vija floku.
+   ===================================================================== */
+
+@font-face{font-family:'Plex';src:url('../fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Plex';src:url('../fonts/ibm-plex-sans-latin-ext-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20CF}
+@font-face{font-family:'Plex';src:url('../fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2122}
+@font-face{font-family:'Plex';src:url('../fonts/ibm-plex-sans-latin-ext-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1E9F,U+20A0-20CF}
+@font-face{font-family:'Plex';src:url('../fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2122}
+@font-face{font-family:'Plex';src:url('../fonts/ibm-plex-sans-latin-ext-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1E9F,U+20A0-20CF}
+
+:root{
+  --ink:#24241f;        /* teksti kryesor */
+  --ink-soft:#46463e;   /* e erreta e logos */
+  --ink-mute:#73736a;   /* teksti dytesor */
+  --line:#e3e3dd;       /* vija floku */
+  --line-soft:#eeeeE9;
+  --mist:#f4f4f1;       /* sfondi i aplikacionit */
+  --paper:#ffffff;
+  --sky:#80c2da;        /* e kalterta e logos */
+  --sky-wash:#eaf5fa;
+  --sky-ink:#1c5c76;    /* e kalterta e lexueshme mbi te bardhe */
+  --done:#487a5d;
+  --open:#a97527;
+  --stopped:#9c4a40;
+
+  --r:10px;
+  --tap:48px;           /* lartesia minimale e nje elementi qe preket */
+  --pad:20px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:'Plex',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.5;
+  color:var(--ink);background:var(--paper);
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3,p,figure{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--sky-ink)}
+
+:focus-visible{outline:2px solid var(--sky-ink);outline-offset:2px;border-radius:3px}
+
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ------------------------------------------------------------- KYÇJA */
+.login{min-height:100svh;display:flex;flex-direction:column}
+.login__brand{
+  display:flex;align-items:center;justify-content:center;
+  padding:36px var(--pad) 4px;
+}
+.login__brand img{width:188px;max-width:58vw;height:auto}
+.login__panel{display:none}
+.login__main{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:8px var(--pad) 40px;flex:1;
+}
+.login__form{width:100%;max-width:360px;margin:0 auto}
+.login__title{font-size:23px;font-weight:600;letter-spacing:-.012em;line-height:1.22}
+.login__sub{margin-top:6px;color:var(--ink-mute);font-size:15px}
+
+.field{margin-top:20px}
+.field__label{display:block;font-size:13px;font-weight:500;color:var(--ink-soft);margin-bottom:6px}
+.field__box{position:relative;display:flex;align-items:center}
+.field input{
+  width:100%;height:var(--tap);padding:0 14px;
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--paper);font-size:16px;
+  transition:border-color .12s ease, box-shadow .12s ease;
+}
+.field input:focus{outline:none;border-color:var(--sky-ink);box-shadow:0 0 0 3px var(--sky-wash)}
+.field input[aria-invalid="true"]{border-color:var(--stopped)}
+.field--pw input{padding-right:50px}
+.field__peek{
+  position:absolute;right:4px;width:44px;height:44px;
+  display:grid;place-items:center;color:var(--ink-mute);border-radius:8px;
+}
+.field__peek:hover{color:var(--ink)}
+.field__hint{margin-top:6px;font-size:13px;color:var(--ink-mute)}
+
+.check{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:var(--tap);font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--sky-ink);margin:0}
+
+.btn{
+  width:100%;height:var(--tap);border-radius:var(--r);
+  background:var(--ink-soft);color:#fff;font-size:16px;font-weight:500;
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  transition:background .12s ease,transform .06s ease;
+}
+.btn:hover{background:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{background:#b9b9b1;cursor:default;transform:none}
+.btn--ghost{display:inline;width:auto;height:auto;padding:0;background:none;color:var(--sky-ink);font-weight:500}
+.btn--ghost:hover{background:none;text-decoration:underline}
+.btn--block{margin-top:24px}
+
+.spinner{
+  width:17px;height:17px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.alert{
+  display:flex;gap:10px;align-items:flex-start;
+  margin-top:18px;padding:12px 14px;border-radius:var(--r);
+  font-size:14px;line-height:1.45;
+  background:#fbeeec;color:#7d3a32;border:1px solid #f0d6d2;
+}
+.alert--ok{background:#edf5f0;color:#2f5a44;border-color:#d7e8de}
+.alert[hidden]{display:none}
+
+.login__foot{margin-top:26px;text-align:center;font-size:13.5px;color:var(--ink-mute);line-height:1.9}
+
+@media (min-width:860px){
+  .login{display:grid;grid-template-columns:44% 1fr}
+  .login__panel{
+    display:flex;flex-direction:column;justify-content:space-between;
+    background:var(--ink-soft);color:#fff;padding:48px 44px;
+  }
+  .login__panel img{width:246px;height:auto;opacity:.97}
+  .login__panel p{max-width:34ch;font-size:17px;line-height:1.55;color:#d9d9d2}
+  .login__panel small{font-size:13px;color:#9f9f95}
+  .login__brand{display:none}
+  .login__main{justify-content:center;padding:48px}
+}
+
+/* =================================================== GUACKA E PANELEVE */
+.app{min-height:100svh;display:flex;flex-direction:column;background:var(--paper)}
+
+.top{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--paper);border-bottom:1px solid var(--line);
+}
+.top__logo{height:26px;width:auto;flex:none}
+.top__who{margin-left:auto;text-align:right;line-height:1.25;min-width:0}
+.top__name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top__role{font-size:12px;color:var(--ink-mute)}
+.top__out{
+  flex:none;width:40px;height:40px;display:grid;place-items:center;
+  border-radius:9px;color:var(--ink-mute);
+}
+.top__out:hover{background:var(--mist);color:var(--ink)}
+
+.page{flex:1;padding:var(--pad);padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom))}
+.page__inner{max-width:560px;margin:0 auto}
+.page--wide .page__inner{max-width:1080px}
+
+.panel-note{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px;
+}
+.panel-note h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.panel-note p{margin-top:8px;color:var(--ink-mute);font-size:15px;line-height:1.55}
+
+.pw{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.pw h2{font-size:20px;font-weight:600;letter-spacing:-.012em}
+.pw > p{margin-top:8px;color:var(--ink-mute);font-size:15px;line-height:1.5}
+.pw .btn{margin-top:22px}
+.meter{display:flex;gap:4px;margin-top:8px}
+.meter span{flex:1;height:3px;border-radius:2px;background:var(--line)}
+.meter span.on{background:var(--done)}
+.meter span.warn{background:var(--open)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;scroll-behavior:auto !important}
+  .spinner{animation:none;opacity:.6}
+}
+
+/* =============================================== PANELI I AGJENTIT */
+.bar{
+  position:sticky;top:var(--top-h);z-index:15;background:var(--paper);
+  border-bottom:1px solid var(--line);
+  /* Shiriti shkon buze me buze, qe te mos duket si karte e varur ne faqe. */
+  margin:calc(var(--pad) * -1) calc(var(--pad) * -1) 0;
+  padding:12px var(--pad) 12px;
+}
+.bar__row{display:flex;align-items:baseline;gap:10px}
+.bar__plan{font-size:16px;font-weight:600;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar__swap{margin-left:auto;flex:none;font-size:14px;color:var(--sky-ink);
+  background:none;border:0;padding:4px 0;cursor:pointer}
+.bar__meta{margin-top:3px;font-size:13px;color:var(--ink-mute)}
+.bar__bar{margin-top:10px;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar__fill{height:100%;background:var(--done);transition:width .25s}
+
+.srch{position:relative;margin-top:11px}
+.srch input{
+  width:100%;height:42px;padding:0 36px 0 13px;font:inherit;font-size:15px;
+  background:var(--mist);border:1px solid transparent;border-radius:9px;color:var(--ink);
+}
+.srch input:focus{outline:none;background:var(--paper);border-color:var(--sky);
+  box-shadow:0 0 0 3px var(--sky-wash)}
+.srch__x{position:absolute;right:4px;top:4px;width:34px;height:34px;border:0;background:none;
+  color:var(--ink-mute);font-size:19px;line-height:1;cursor:pointer;border-radius:8px}
+.srch__x:hover{background:var(--mist)}
+
+.lst{list-style:none;margin-top:2px}
+.row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.row:last-child{border-bottom:0}
+.row--bere{opacity:.52}
+.row--hapur{background:var(--sky-wash);
+  margin:0 calc(var(--pad) * -1);padding-left:var(--pad);padding-right:var(--pad)}
+.row__nr{flex:none;width:30px;padding-top:1px;font-size:13px;font-variant-numeric:tabular-nums;
+  color:var(--ink-mute);text-align:right}
+.row__body{flex:1;min-width:0;display:block}
+.row__name{display:block;font-size:15px;font-weight:500;line-height:1.3;word-break:break-word}
+.row__meta{display:block;margin-top:3px;font-size:13px;color:var(--ink-mute);line-height:1.4}
+.row__side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.marks{display:flex;gap:3px}
+.mark{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.mark--v{background:var(--done)}
+.mark--x{background:var(--stopped)}
+.mark--p{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink-mute)}
+.tag{font-size:12px;color:var(--ink-mute);white-space:nowrap}
+.st--x{color:var(--stopped);font-weight:500}
+.st--o{color:inherit;font-weight:400}
+
+.act{
+  /* Jashte vizites butoni rri i qete; vetem vizita e hapur therret vemendjen. */
+  flex:none;min-height:38px;padding:0 15px;border-radius:8px;
+  border:1px solid var(--ink-mute);background:var(--paper);color:var(--ink);
+  font:inherit;font-size:14px;font-weight:500;cursor:pointer;
+}
+.act:hover{border-color:var(--ink);background:var(--mist)}
+.act:disabled{opacity:.5;cursor:default}
+.act--out{background:var(--open);border-color:var(--open);color:#fff}
+.act--out:hover{background:var(--open);filter:brightness(.94)}
+.act--quiet{background:none;color:var(--ink-soft);border-color:var(--line)}
+
+.plans{list-style:none;margin-top:4px}
+.plans__day{margin-top:18px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-mute)}
+.plans__day:first-child{margin-top:4px}
+.plans li button{
+  width:100%;text-align:left;display:flex;align-items:center;gap:10px;
+  padding:14px 0;min-height:var(--tap);border:0;border-bottom:1px solid var(--line);
+  background:none;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;
+}
+.plans li button:hover{color:var(--sky-ink)}
+.plans__n{margin-left:auto;font-size:13px;color:var(--ink-mute);font-variant-numeric:tabular-nums}
+
+.empty{padding:40px 0;text-align:center;color:var(--ink-mute);font-size:15px}
+
+.sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet__veil{position:absolute;inset:0;background:rgba(36,36,31,.38)}
+.sheet__box{
+  position:relative;width:100%;max-width:560px;background:var(--paper);
+  border-radius:14px 14px 0 0;padding:20px var(--pad) calc(20px + env(safe-area-inset-bottom));
+  max-height:88svh;overflow:auto;
+}
+@media (min-width:600px){
+  .sheet{align-items:center}
+  .sheet__box{border-radius:14px;max-height:84svh}
+}
+.sheet__h{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.sheet__sub{margin-top:3px;font-size:14px;color:var(--ink-mute)}
+.sheet textarea{
+  width:100%;min-height:84px;margin-top:4px;padding:11px 13px;font:inherit;font-size:15px;
+  border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);resize:vertical;
+}
+.sheet textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px var(--sky-wash)}
+.sheet__btns{display:flex;gap:10px;margin-top:18px}
+.sheet__btns .btn{margin-top:0;flex:1;width:auto}
+.btn--ghost2{background:var(--paper);color:var(--ink-soft);border:1px solid var(--line)}
+.btn--ghost2:hover{background:var(--mist);color:var(--ink)}
+.seg{display:flex;gap:8px;margin-top:6px}
+.seg button{
+  flex:1;min-height:42px;border:1px solid var(--line);background:var(--paper);
+  border-radius:9px;font:inherit;font-size:14px;color:var(--ink-soft);cursor:pointer;
+}
+.seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+
+/* ---------------------------------------------- veprimet e shiritit */
+.bar__acts{display:flex;gap:8px;margin-top:11px}
+.chip{
+  flex:1;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--line);border-radius:9px;background:var(--paper);
+  font:inherit;font-size:14px;color:var(--ink-soft);cursor:pointer;
+}
+.chip:hover{border-color:var(--ink-mute);color:var(--ink);background:var(--mist)}
+.chip svg{flex:none}
+.chip--on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip--on:hover{background:var(--ink);color:#fff}
+
+/* ---------------------------------------------------- rirenditja */
+.rend{list-style:none;margin-top:2px;touch-action:pan-y}
+.rend li{
+  display:flex;align-items:center;gap:10px;padding:6px 0;
+  border-bottom:1px solid var(--line);background:var(--paper);
+  transition:background .12s, box-shadow .12s;
+}
+.rend li:last-child{border-bottom:0}
+.rend__nr{flex:none;width:26px;text-align:right;font-size:13px;color:var(--ink-mute);
+  font-variant-numeric:tabular-nums}
+.rend__name{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rend__grip{
+  flex:none;width:40px;height:40px;display:grid;place-items:center;cursor:grab;
+  color:var(--ink-mute);border-radius:8px;touch-action:none;
+}
+.rend__grip:hover{background:var(--mist);color:var(--ink)}
+.rend li.lart{
+  background:var(--sky-wash);box-shadow:0 6px 18px rgba(36,36,31,.13);
+  border-bottom-color:transparent;cursor:grabbing;
+}
+.rend li.lart .rend__grip{cursor:grabbing}
+
+/* ---------------------------------------------------- fleta e detajeve */
+.det__kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:16px;
+  font-size:14px;line-height:1.45}
+.det__k{color:var(--ink-mute)}
+.det__v{color:var(--ink)}
+.det__h{margin-top:22px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-mute)}
+.det__list{list-style:none;margin-top:8px}
+.det__list li{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.det__list li:last-child{border-bottom:0}
+.det__when{color:var(--ink-mute);font-size:13px}
+.det__none{margin-top:8px;font-size:14px;color:var(--ink-mute)}
+.det__map{display:inline-block;margin-top:14px;font-size:14px;color:var(--sky-ink)}
+
+@media (prefers-reduced-motion:no-preference){
+  .sheet__box{animation:up .22s cubic-bezier(.22,.8,.3,1)}
+  @keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+}
+
+.field__box select{
+  width:100%;height:var(--tap);padding:0 40px 0 14px;font:inherit;font-size:16px;color:var(--ink);
+  background-color:var(--paper);border:1px solid var(--line);border-radius:var(--r);
+  appearance:none;cursor:pointer;transition:border-color .12s ease, box-shadow .12s ease;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2373736a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+}
+.field__box select:focus{outline:none;border-color:var(--sky-ink);box-shadow:0 0 0 3px var(--sky-wash)}
+.row__body{cursor:pointer}
+.row__body:focus-visible{outline:2px solid var(--sky);outline-offset:3px;border-radius:6px}
+.chip:disabled{opacity:.45;cursor:default}
+.chip:disabled:hover{background:var(--paper);border-color:var(--line);color:var(--ink-soft)}
+
+.udhezim{margin:10px 0 2px;font-size:13px;color:var(--ink-mute);line-height:1.45}
+
+.st--v{color:var(--done);font-weight:500}
+.det__list b{font-size:14px;font-weight:500}
+
+/* ============================================= PANELI I MENAXHERIT */
+.sum{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  margin:0 calc(var(--pad) * -1);padding:0;background:var(--line);
+  border-bottom:1px solid var(--line);
+}
+.sum__cell{background:var(--paper);padding:14px 6px;text-align:center}
+.sum__cell b{display:block;font-size:21px;font-weight:600;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+.sum__cell span{display:block;margin-top:2px;font-size:11px;color:var(--ink-mute);line-height:1.3}
+
+.terr{list-style:none}
+.terr__rajon{margin-top:20px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-mute)}
+.terr__rajon:first-child{margin-top:14px}
+.terr__row button{
+  width:100%;display:flex;align-items:center;gap:12px;padding:13px 0;
+  border:0;border-bottom:1px solid var(--line);background:none;
+  font:inherit;color:var(--ink);text-align:left;cursor:pointer;
+}
+.terr__row button:hover .terr__name{color:var(--sky-ink)}
+.terr__body{flex:1;min-width:0}
+.terr__name{display:block;font-size:15px;font-weight:500}
+.terr__meta{display:block;margin-top:3px;font-size:13px;color:var(--ink-mute)}
+.terr__bar{display:block;margin-top:8px;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
+.terr__bar span{display:block;height:100%;background:var(--done)}
+.terr__n{flex:none;font-size:14px;color:var(--ink-mute);font-variant-numeric:tabular-nums}
+.st--o2{color:var(--open);font-weight:500}
+
+.kthe{
+  display:inline-flex;align-items:center;min-height:40px;margin-top:6px;
+  border:0;background:none;padding:0;font:inherit;font-size:14px;
+  color:var(--sky-ink);cursor:pointer;
+}
+.nen{margin-top:4px;font-size:18px;font-weight:600;letter-spacing:-.012em}
+
+.row__ku{display:block;margin-top:4px;font-size:12px;color:var(--ink-mute)}
+.tag--hapur{color:var(--open);font-weight:500}
+
+/* =========================================== PANELI I DISTRIBUTORIT */
+.tabs{display:flex;gap:6px;margin-top:11px;background:var(--mist);padding:3px;border-radius:10px}
+.tabs button{
+  flex:1;min-height:36px;border:0;border-radius:8px;background:none;
+  font:inherit;font-size:14px;color:var(--ink-mute);cursor:pointer;
+}
+.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink);font-weight:500;
+  box-shadow:0 1px 2px rgba(36,36,31,.08)}
+
+.ord{padding:14px 0;border-bottom:1px solid var(--line)}
+.ord:last-child{border-bottom:0}
+.ord--urgjente{margin:0 calc(var(--pad) * -1);padding-left:calc(var(--pad) - 3px);
+  padding-right:var(--pad);border-left:3px solid var(--stopped)}
+.ord__top{display:flex;align-items:baseline;gap:8px}
+.ord__name{font-size:15px;font-weight:500;line-height:1.3}
+.flamur{flex:none;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--stopped)}
+.ord__adr{margin-top:3px;font-size:13px;color:var(--ink-mute);line-height:1.45}
+.ord__adr a{color:var(--sky-ink)}
+.ord__note{
+  margin-top:8px;padding:9px 11px;background:var(--mist);border-radius:8px;
+  font-size:14px;line-height:1.45;
+}
+.ord__arsye{margin-top:8px;padding:9px 11px;background:#fbf0ee;border-radius:8px;
+  font-size:14px;line-height:1.45;color:var(--stopped)}
+.ord__fund{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap}
+.ord__ku{flex:1;min-width:120px;font-size:12px;color:var(--ink-mute)}
+.ord__act{flex:none;display:flex;gap:8px}
+.act--ok{background:var(--done);border-color:var(--done);color:#fff}
+.act--ok:hover{background:var(--done);filter:brightness(.94);color:#fff}
+
+/* ========================================= PANELI I ADMINISTRATORIT */
+.sum--8{grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr}
+.sum--8 .sum__cell b{font-size:19px}
+.live{
+  flex:none;display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;color:var(--done);
+}
+.live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--done);
+  animation:rrahje 2s ease-in-out infinite}
+@keyframes rrahje{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
+
+.usr{list-style:none}
+.usr__rol{margin-top:20px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-mute)}
+.usr__rol:first-child{margin-top:10px}
+.usr__row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  padding:13px 0;border-bottom:1px solid var(--line)}
+.usr__row--off{opacity:.5}
+.usr__body{flex:1;min-width:160px}
+.usr__name{display:block;font-size:15px;font-weight:500}
+.usr__meta{display:block;margin-top:3px;font-size:13px;color:var(--ink-mute)}
+.usr__act{flex:none;display:flex;gap:8px;align-items:center}
+.usr__act select{
+  height:38px;padding:0 30px 0 11px;font:inherit;font-size:14px;color:var(--ink);
+  background-color:var(--paper);border:1px solid var(--line);border-radius:8px;
+  appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2373736a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+}
+
+.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.rng .field__label{margin:0}
+.rng input[type="date"]{
+  height:42px;padding:0 11px;font:inherit;font-size:15px;color:var(--ink);
+  border:1px solid var(--line);border-radius:9px;background:var(--paper);
+}
+.shpejt{display:flex;gap:8px;margin-top:10px}
+.shpejt .chip{min-height:34px;font-size:13px}
+
+.eks{display:flex;gap:8px;margin:18px 0 12px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+.tbl caption{text-align:left;padding:0 0 10px;font-size:13px;color:var(--ink-mute)}
+.tbl th,.tbl td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--ink-mute)}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tbody tr:last-child td{border-bottom:0}
+
+@media print{
+  .top,.bar,.eks,.rng,.shpejt,.alert{display:none !important}
+  .page{padding:0}
+  .page__inner{max-width:none}
+  .tbl{font-size:11pt;white-space:normal}
+  .tbl caption{font-size:12pt;color:#000;padding-bottom:14px}
+  .tbl th,.tbl td{border-bottom:1px solid #ccc}
+  @page{margin:16mm}
+}
+
+.netbar{
+  position:sticky;top:0;z-index:30;padding:8px var(--pad);
+  background:var(--open);color:#fff;font-size:13px;text-align:center;line-height:1.4;
+}
+
+/* ------------------------------------------------ raportet dhe cilesia */
+.seg--raport{margin-top:14px}
+.seg--raport button{font-size:13px;min-height:38px}
+.eks__n{align-self:center;font-size:13px;color:var(--ink-mute)}
+
+.dup{border:1px solid var(--line);border-radius:var(--r);margin-top:12px;overflow:hidden}
+.dup__koke{
+  padding:11px 13px;background:var(--mist);border-bottom:1px solid var(--line);
+  font-size:15px;font-weight:500;
+}
+.dup__koke span{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--ink-mute)}
+.dup__rresht{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  padding:11px 13px;border-bottom:1px solid var(--line)}
+.dup__rresht:last-child{border-bottom:0}
+.dup__nr{flex:none;width:26px;text-align:right;font-size:13px;color:var(--ink-mute);
+  font-variant-numeric:tabular-nums}
+.dup__info{flex:1;min-width:130px}
+.dup__adr{display:block;font-size:14px}
+.dup__meta{display:block;margin-top:2px;font-size:12px;color:var(--ink-mute)}
+.dup__act{flex:none;display:flex;gap:8px}
+.dup__act .act{min-height:34px;font-size:13px;padding:0 11px}
+.dup__act .act:disabled{opacity:.4}
+
+.faqe{display:flex;align-items:center;gap:12px;margin-top:16px}
+.faqe__n{flex:1;font-size:13px;color:var(--ink-mute);text-align:center}
