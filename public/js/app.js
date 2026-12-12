@@ -17,7 +17,7 @@ const ROLE_SQ = {
 const view = el('#view');
 let profile = null;
 
-el('#out').addEventListener('click', async () => {
+el('#dilja').addEventListener('click', async () => {
   await signOut();
   location.replace('/?e=dole');
 });
