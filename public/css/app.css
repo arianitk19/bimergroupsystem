@@ -32,6 +32,12 @@
 }
 
 *,*::before,*::after{box-sizing:border-box}
+
+/* Listat e aplikacionit. Pa kete, shfletuesi u jep 40px hapesire majtas
+   dhe ~16px lart e poshte: ne nje telefon 375px ajo hapesire eshte mbi
+   10% e gjeresise se lexueshme, dhe lista e dites se agjentit eshte
+   ekrani qe perdoret me shume nga i gjithe sistemi. */
+.lst,.usr,.terr,.plans,.rend,.det__list{margin:0;padding:0;list-style:none}
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;
@@ -614,4 +620,45 @@ a{color:var(--sky-ink)}
    ne rreshtin tjeter ne vend qe te ngjeshen. */
 @media (max-width:559px){
   .usr__act{flex-wrap:wrap;gap:6px;justify-content:flex-end}
+}
+
+/* Intervali i datave ne telefon.
+   Me flex-wrap etiketa "Deri" mbetej ne rreshtin e pare dhe fusha e saj
+   zbriste poshte, te ndara nga njera-tjetra. Ne ekran te ngushte behet
+   rrjete: etiketa majtas, fusha djathtas, butoni ne gjeresi te plote. */
+@media (max-width:559px){
+  .rng{
+    display:grid;grid-template-columns:auto 1fr;
+    gap:9px 11px;align-items:center;
+  }
+  .rng input[type="date"]{width:100%}
+  .rng .act{grid-column:1 / -1;width:100%;min-height:44px}
+}
+
+/* Kur numri i qelizave eshte tek, e fundit mbetej vetem me nje kuti bosh
+   perbri, qe lexohet si vlere qe mungon. Zihet gjithe rreshti. */
+.sum__cell:last-child:nth-child(odd){grid-column:1 / -1}
+@media (min-width:560px){
+  .sum__cell:last-child:nth-child(odd){grid-column:auto}
+}
+
+/* ===================================================================
+   Objektivat e prekjes ne telefon
+   ------------------------------------------------------------------
+   --tap eshte percaktuar 48px qe ne krye te skedarit, por perdorej
+   vetem te fushat e kycjes. Pjesa tjeter kishte 34-38px: butonat e
+   dublikatave, listat e rolit, çipat e datave, pastrimi i kerkimit.
+   Agjenti dhe admini i prekin keto me gisht, shpesh ne kembe. Nen
+   720px asgje qe preket nuk bie nen 44px.
+   =================================================================== */
+@media (max-width:719px){
+  .act,
+  .seg--raport button,
+  .dup__act .act,
+  .shpejt .chip,
+  .usr__act select,
+  .usr__act button{min-height:44px}
+
+  .usr__act select{height:44px}
+  .srch__x{width:42px;height:42px;top:0;right:0}
 }
