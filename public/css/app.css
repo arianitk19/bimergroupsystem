@@ -705,3 +705,17 @@ a{color:var(--sky-ink)}
   border:1px dashed var(--line);font-size:11px;color:var(--ink-mute);
   vertical-align:1px;
 }
+
+/* ===================================================================
+   Krijimi i llogarive dhe rivendosja e fjalekalimit
+   =================================================================== */
+.usr__row--re{background:var(--mist)}
+.usr__row--re .usr__name{font-weight:600}
+
+.pwd{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pwd__in{
+  min-height:44px;min-width:168px;padding:0 12px;
+  border:1px solid var(--line);border-radius:9px;
+  font:inherit;font-size:15px;background:var(--paper);color:var(--ink);
+}
+.pwd__in:focus{outline:2px solid var(--ink);outline-offset:1px}

@@ -353,20 +353,48 @@ async function viewPerdoruesit() {
   hideAlert(al);
   out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
-  const [{ data: ps, error }, { data: rajonet }] = await Promise.all([
+  const [{ data: ps, error }, { data: rajonet }, { data: plani }] = await Promise.all([
     sb.from('profiles')
       .select('id, username, first_name, last_name, role, region_id, is_active, must_change_password')
       .order('role').order('username'),
-    sb.from('regions').select('id, name').order('name')
+    sb.from('regions').select('id, name').order('name'),
+    sb.rpc('account_plan_status')
   ]);
   if (imja !== seria) return;
   if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
 
   const emriRajonit = Object.fromEntries((rajonet || []).map(r => [r.id, r.name]));
 
-  let html = `<p class="udhezim">Llogaritë e reja krijohen në Supabase, që fjalëkalimi
-    të mos kalojë kurrë nëpër këtë ekran. Këtu caktohet roli, rajoni dhe qasja.</p>
-    <ul class="usr">`;
+  /* Personat e planifikuar qe ende s'kane llogari: pa ta, Njomza nuk kishte
+     nga t'ia niste — profili lind vetem pasi llogaria te krijohet. */
+  const paLlogari = (plani || []).filter(x => !x.ka_llogari);
+
+  let html = `<p class="udhezim">Fjalëkalimi që vendos këtu shkon drejt e te Supabase
+    dhe ruhet i koduar — nuk kalon nëpër bazën e të dhënave dhe nuk ruhet askund si tekst.
+    Punëtori detyrohet ta ndërrojë në hyrjen e parë, prandaj ti nuk e di kurrë
+    fjalëkalimin e tij përfundimtar.</p>`;
+
+  if (paLlogari.length) {
+    html += `<h2 class="grup">Pa llogari ende</h2><ul class="usr">`;
+    for (const x of paLlogari) {
+      const emri = [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username;
+      html += `<li class="usr__row usr__row--re">
+        <span class="usr__body">
+          <span class="usr__name">${escapeHtml(emri)}</span>
+          <span class="usr__meta">${escapeHtml(x.username)} · ${
+            escapeHtml(ROLE_SQ[x.role] || x.role)}${
+            x.region_name ? ' · ' + escapeHtml(x.region_name) : ''}</span>
+        </span>
+        <span class="usr__act">
+          <button class="act" data-krijo="${escapeHtml(x.username)}"
+            data-emri="${escapeHtml(emri)}">Krijo llogarinë</button>
+        </span>
+      </li>`;
+    }
+    html += `</ul>`;
+  }
+
+  html += `<h2 class="grup">Llogaritë ekzistuese</h2><ul class="usr">`;
   let roli = null;
   for (const u of (ps || [])) {
     if (u.role !== roli) {
@@ -400,6 +428,8 @@ async function viewPerdoruesit() {
         </select>
         <button class="act ${u.is_active ? 'act--quiet' : ''}" data-toggle="${u.id}"
           data-on="${u.is_active}">${u.is_active ? 'Çaktivizo' : 'Aktivizo'}</button>
+        <button class="act" data-rivendos="${escapeHtml(u.username)}"
+          data-emri="${escapeHtml(emri)}">Rivendos fjalëkalimin</button>
         <button class="act act--rrezik" data-fshi="${u.id}"
           data-emri="${escapeHtml(emri)}">Fshi</button>`}
       </span>
@@ -409,6 +439,11 @@ async function viewPerdoruesit() {
 
   out.querySelectorAll('[data-fshi]').forEach(b =>
     b.addEventListener('click', () => fshiLlogarine(b)));
+
+  out.querySelectorAll('[data-krijo]').forEach(b =>
+    b.addEventListener('click', () => kerkoFjalekalim(b, 'krijo', b.dataset.krijo, b.dataset.emri)));
+  out.querySelectorAll('[data-rivendos]').forEach(b =>
+    b.addEventListener('click', () => kerkoFjalekalim(b, 'rivendos', b.dataset.rivendos, b.dataset.emri)));
 
   out.querySelectorAll('[data-toggle]').forEach(b =>
     b.addEventListener('click', () => ndryshoAktiv(b)));
@@ -484,6 +519,76 @@ async function fshiLlogarine(btn) {
     setBusy(btn, false, 'Fshi');
     showAlert(al, gabim(e));
   }
+}
+
+/* ------------------------------------------------- fjalekalimet ------ */
+/* Fjalekalimi nuk kalon kurre neper kete kod drejt bazes: shkon nga kjo
+   fushe drejt e te funksioni "llogarite" ne Supabase, ku ruhet i koduar.
+   Celesi service_role qe e ben kete rri atje dhe nuk e sheh shfletuesi. */
+function kerkoFjalekalim(btn, veprimi, username, emri) {
+  const rresht = btn.closest('.usr__row');
+  const kutia  = btn.parentElement;
+  const ruaj   = kutia.innerHTML;
+
+  kutia.innerHTML = `<span class="pwd">
+      <input type="password" class="pwd__in" autocomplete="new-password"
+        placeholder="Fjalëkalimi i parë" aria-label="Fjalëkalimi për ${escapeHtml(emri)}">
+      <button class="act" data-ok="1">${veprimi === 'krijo' ? 'Krijo' : 'Rivendos'}</button>
+      <button class="act act--quiet" data-anulo="1">Anulo</button>
+    </span>`;
+
+  const fusha = kutia.querySelector('.pwd__in');
+  fusha.focus();
+
+  kutia.querySelector('[data-anulo]').addEventListener('click', () => { kutia.innerHTML = ruaj; lidhRadhen(rresht); });
+  const nis = () => derqoFjalekalimin(kutia, fusha, veprimi, username, emri, ruaj, rresht);
+  kutia.querySelector('[data-ok]').addEventListener('click', nis);
+  fusha.addEventListener('keydown', (e) => { if (e.key === 'Enter') nis(); });
+}
+
+async function derqoFjalekalimin(kutia, fusha, veprimi, username, emri, ruaj, rresht) {
+  const al = el('#al');
+  hideAlert(al);
+  const fjalekalimi = fusha.value;
+  if (fjalekalimi.length < 6) { fusha.focus(); return showAlert(al, 'Fjalëkalimi duhet së paku 6 shenja.'); }
+
+  const btn = kutia.querySelector('[data-ok]');
+  setBusy(btn, true, '…');
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Sesioni mbaroi. Kyçu përsëri.');
+
+    const cfg = window.BIMER_CONFIG;
+    const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/llogarite`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.access_token}`
+      },
+      body: JSON.stringify({ veprimi, username, fjalekalimi })
+    });
+    const trup = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(trup.gabim || 'Veprimi dështoi.');
+
+    fusha.value = '';
+    await viewPerdoruesit();
+    showAlert(al, `${emri}: ${trup.mesazhi || 'u krye'} Jepja fjalëkalimin vetëm atij, dhe do t'i kërkohet ta ndërrojë në hyrjen e parë.`, 'ok');
+  } catch (e) {
+    setBusy(btn, false, veprimi === 'krijo' ? 'Krijo' : 'Rivendos');
+    showAlert(al, gabim(e));
+  }
+}
+
+/* Pas anulimit, butonat e rreshtit duhen rilidhur. */
+function lidhRadhen(rresht) {
+  if (!rresht) return;
+  rresht.querySelectorAll('[data-krijo]').forEach(b =>
+    b.addEventListener('click', () => kerkoFjalekalim(b, 'krijo', b.dataset.krijo, b.dataset.emri)));
+  rresht.querySelectorAll('[data-rivendos]').forEach(b =>
+    b.addEventListener('click', () => kerkoFjalekalim(b, 'rivendos', b.dataset.rivendos, b.dataset.emri)));
+  rresht.querySelectorAll('[data-fshi]').forEach(b =>
+    b.addEventListener('click', () => fshiLlogarine(b)));
 }
 
 /* ---------------------------------------------------------- raportet */
