@@ -7,6 +7,7 @@
    qe nuk ka nevoje per rifreskim me dore.
    ===================================================================== */
 import { sb } from './core/sb.js';
+import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
          ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
 import { bejXlsx, shkarko } from './core/xlsx.js';
@@ -255,7 +256,8 @@ async function viewTerreni() {
       html += `<li class="terr__rajon">${escapeHtml(rajon)}</li>`;
     }
     const perq = t.pika ? Math.round(t.vizituar_sot / t.pika * 100) : 0;
-    html += `<li class="terr__row"><button type="button" disabled>
+    html += `<li class="terr__row"><button type="button"
+        data-t="${t.territory_id}" data-emri="${escapeHtml(t.territory_name)}">
         <span class="terr__body">
           <span class="terr__name">${escapeHtml(t.territory_name)}</span>
           <span class="terr__meta">${t.plane} plane · ${t.pika} pika${
@@ -266,6 +268,55 @@ async function viewTerreni() {
       </button></li>`;
   }
   out.innerHTML = html + '</ul>';
+
+  out.querySelectorAll('button[data-t]').forEach(b =>
+    b.addEventListener('click', () => planetETerrenit(b.dataset.t, b.dataset.emri)));
+}
+
+/* Hapja e nje terreni: planet e tij, dhe pastaj lista e dites pike per
+   pike. Kjo eshte hallka qe i mungonte Njomzes — numrat i kishte, por
+   jo se kush e vizitoi cilen pike dhe ne çfare ore. */
+async function planetETerrenit(terrId, emri) {
+  const out = el('#out'), al = el('#al');
+  const imja = ++seria;
+  hideAlert(al);
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
+
+  const { data, error } = await sb.from('route_plans')
+    .select('id, original_title, workday, sheet_order')
+    .eq('territory_id', terrId)
+    .order('workday').order('sheet_order');
+
+  if (imja !== seria) return;
+  if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+
+  const DITE = ['e hënë','e martë','e mërkurë','e enjte','e premte','e shtunë','e diel'];
+  let html = `<button class="kthe" id="kthehu" type="button">← Të gjitha terrenet</button>
+    <h2 class="nen">${escapeHtml(emri)}</h2><ul class="plans">`;
+  let dita = null;
+  for (const pl of (data || [])) {
+    if (pl.workday !== dita) {
+      dita = pl.workday;
+      html += `<li class="plans__day">${escapeHtml(DITE[dita] || 'pa ditë')}</li>`;
+    }
+    html += `<li><button type="button" data-p="${pl.id}">
+        <span>${escapeHtml(pl.original_title)}</span></button></li>`;
+  }
+  if (!data || !data.length) html += '<li class="empty">Asnjë plan për këtë terren.</li>';
+  out.innerHTML = html + '</ul>';
+
+  el('#kthehu').addEventListener('click', () => { pamja = 'terreni'; skelet(); hap(); });
+  out.querySelectorAll('button[data-p]').forEach(b =>
+    b.addEventListener('click', () => hapPlanin(b.dataset.p, terrId, emri)));
+}
+
+/* Lista e dites e atij plani, e njejta pamje qe sheh agjenti — keshtu
+   Njomza e sheh terrenin tamam ashtu si e ka pare ai qe e punoi. */
+function hapPlanin(planId, terrId, emri) {
+  renderAgjent(view, profile, {
+    planId,
+    onBack: () => { skelet(); planetETerrenit(terrId, emri); }
+  });
 }
 
 /* --------------------------------------------------------- porosite */

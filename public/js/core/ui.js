@@ -1,6 +1,22 @@
 /* Copeza te vogla nderfaqeje qe perdoren kudo. */
 
-export function el(sel) { return document.querySelector(sel); }
+/* Kthen elementin e pare qe perputhet.
+   Nje id i dyfishte ne faqe eshte gabimi qe i bllokoi te kater panelet me
+   12.12.2026: butoni i daljes dhe kontejneri i permbajtjes kishin te dyja
+   id="out", dhe paneli i shkruante te dhenat brenda butonit. Nga jashte
+   dukej sikur asgje nuk ngarkohej. Prandaj ketu nuk kthehet vetem i pari
+   ne heshtje — nese ka me shume se nje, kjo thuhet menjehere ne konsole,
+   qe gabimi te kapet ne minuten e pare dhe jo pas nje dite ne terren. */
+export function el(sel) {
+  const te_gjithe = document.querySelectorAll(sel);
+  if (te_gjithe.length > 1) {
+    console.error(
+      `[bimer] "${sel}" perputhet me ${te_gjithe.length} elemente. `
+      + 'Nje id duhet te jete unik: paneli mund te po shkruan ne elementin e gabuar.',
+      te_gjithe);
+  }
+  return te_gjithe[0] || null;
+}
 
 export function setBusy(button, busy, label) {
   button.disabled = busy;
