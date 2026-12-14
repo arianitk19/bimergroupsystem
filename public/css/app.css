@@ -722,3 +722,55 @@ a{color:var(--sky-ink)}
 
 /* Kur radha po derdhet, shiriti nuk është alarm por njoftim i qetë. */
 .netbar--pret{background:var(--mist);color:var(--ink-mute)}
+
+/* ===================================================================
+   Shiriti i kategorive te paneli i Njomzes
+   ------------------------------------------------------------------
+   Gjashte kategori jane shume per t'u mbajtur ne mend. Ky shirit nuk
+   vetem navigon: tregon para klikimit se ku ka pune qe pret — porosi
+   pa marre, llogari pa krijuar, dublikate pa vendosur. Numri shfaqet
+   vetem kur eshte me i madh se zero: nje rresht zerash do te ishte
+   zhurme qe mesohesh ta shpertheshe.
+
+   Shenja rreshqet nen kategorine e hapur ne vend qe te kerceje. Me
+   gjashte kategori, levizja thote nga ku erdhe — kjo kursen nje moment
+   orientimi çdo here.
+   =================================================================== */
+.tabs{position:relative}
+
+.tabs__shenja{
+  position:absolute;left:0;bottom:-1px;height:2px;width:0;
+  background:var(--ink);border-radius:2px;opacity:0;
+  transition:transform .26s cubic-bezier(.22,.8,.3,1),
+             width     .26s cubic-bezier(.22,.8,.3,1),
+             opacity   .18s ease;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:reduce){
+  .tabs__shenja{transition:none}
+}
+
+/* Vija vjen tani nga shenja qe rreshqet, jo nga korniza e butonit. */
+.tabs button[aria-selected="true"]{border-bottom-color:transparent}
+
+.tabs button{
+  display:inline-flex;align-items:center;gap:7px;
+  position:relative;
+}
+
+.tabs__numer{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:19px;height:19px;padding:0 5px;
+  border-radius:999px;background:var(--mist);color:var(--ink-mute);
+  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;
+  line-height:1;
+}
+.tabs button[aria-selected="true"] .tabs__numer{
+  background:var(--ink);color:var(--paper);
+}
+
+/* Shiriti mbetet i dukshem kur lista poshte tij eshte e gjate: me 2.572
+   pika, kthimi lart vetem per te nderruar kategorine eshte punë e kotë. */
+@media (min-width:720px){
+  .bar{position:sticky;top:0;z-index:20;background:var(--paper)}
+}

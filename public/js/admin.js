@@ -99,24 +99,103 @@ function skelet() {
         <span class="live" id="live" hidden>drejtpërdrejt</span>
       </div>
       <div class="bar__meta">${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(dataPaVit(new Date()))}</div>
-      <div class="tabs" role="tablist">
+      <div class="tabs" role="tablist" aria-label="Kategoritë e mbikëqyrjes">
+        <span class="tabs__shenja" aria-hidden="true"></span>
         ${PAMJET.map(p => `<button role="tab" type="button" data-v="${p.id}"
-            aria-selected="${p.id === pamja}">${escapeHtml(p.etiketa)}</button>`).join('')}
+            id="tab-${p.id}" tabindex="${p.id === pamja ? '0' : '-1'}"
+            aria-selected="${p.id === pamja}"><span class="tabs__fjala">${
+              escapeHtml(p.etiketa)}</span><span class="tabs__numer" data-n="${p.id}" hidden></span></button>`).join('')}
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
     <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
-  view.querySelectorAll('[data-v]').forEach(b =>
-    b.addEventListener('click', () => {
-      if (pamja === b.dataset.v) return;
-      pamja = b.dataset.v;
-      view.querySelectorAll('[data-v]').forEach(x =>
-        x.setAttribute('aria-selected', String(x.dataset.v === pamja)));
-      /* Ne telefon rreshti i skedave rreshqet; e hapura duhet te jete e dukshme. */
-      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-      hap();
-    }));
+  const butonat = [...view.querySelectorAll('[data-v]')];
+
+  function zgjidh(b, nga_tastiera) {
+    if (pamja === b.dataset.v) return;
+    pamja = b.dataset.v;
+    butonat.forEach(x => {
+      const i = x.dataset.v === pamja;
+      x.setAttribute('aria-selected', String(i));
+      x.tabIndex = i ? 0 : -1;
+    });
+    if (nga_tastiera) b.focus();
+    b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    vendosShenjen();
+    hap();
+  }
+
+  butonat.forEach(b => b.addEventListener('click', () => zgjidh(b)));
+
+  /* Nje shirit kategorish pa tastiere nuk eshte mjet pune: Njomza duhet
+     te kaloje mes gjashte kategorive me shigjeta, pa e leshuar tastieren. */
+  view.querySelector('.tabs').addEventListener('keydown', (e) => {
+    const i = butonat.findIndex(x => x.dataset.v === pamja);
+    let j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % butonat.length;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + butonat.length) % butonat.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = butonat.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    zgjidh(butonat[j], true);
+  });
+
+  vendosShenjen();
+  numrat();
+
+  /* Kur ndryshon gjeresia — rrotullimi i telefonit, ose kalimi nga
+     telefoni ne desktop — shenja duhet te rillogaritet, perndryshe
+     mbetet nen kategorine e gabuar. */
+  if (!lidhurPerMasen) {
+    lidhurPerMasen = true;
+    window.addEventListener('resize', () => {
+      clearTimeout(masaKoha);
+      masaKoha = setTimeout(vendosShenjen, 120);
+    });
+  }
+}
+
+let lidhurPerMasen = false, masaKoha = null;
+
+/* Shenja rreshqet nen kategorine e hapur ne vend qe te kerceje: levizja
+   tregon nga ku erdhe dhe ku je, dhe ne nje shirit me gjashte kategori
+   kjo kursen nje moment orientimi çdo here. */
+function vendosShenjen() {
+  const tabs = view && view.querySelector('.tabs');
+  if (!tabs) return;
+  const sh = tabs.querySelector('.tabs__shenja');
+  const ak = tabs.querySelector('[aria-selected="true"]');
+  if (!sh || !ak) return;
+  sh.style.width = ak.offsetWidth + 'px';
+  sh.style.transform = `translateX(${ak.offsetLeft}px)`;
+  sh.style.opacity = '1';
+}
+
+/* Numrat mbi kategorite. Nje shirit qe vetem naviguon nuk thote asgje;
+   ky i thote Njomzes para se te klikoje se ku ka pune qe pret: porosi
+   pa marre, llogari pa krijuar, dublikate pa vendosur. */
+async function numrat() {
+  const vendos = (id, n) => {
+    const el2 = view && view.querySelector(`[data-n="${id}"]`);
+    if (!el2) return;
+    if (n > 0) { el2.textContent = n > 99 ? '99+' : String(n); el2.hidden = false; }
+    else { el2.hidden = true; }
+  };
+
+  const [porosi, llogari, cilesi] = await Promise.all([
+    sb.rpc('distributor_orders', { p_status: 'ne_pritje' }),
+    sb.rpc('account_plan_status'),
+    sb.rpc('data_quality')
+  ]);
+
+  if (!porosi.error)  vendos('porosite', (porosi.data || []).length);
+  if (!llogari.error) vendos('perdoruesit', (llogari.data || []).filter(x => !x.ka_llogari).length);
+  if (!cilesi.error) {
+    const q = (cilesi.data && cilesi.data[0]) || {};
+    vendos('cilesia', (q.grupe_dublikate ?? q.dublikate ?? 0));
+  }
 }
 
 function hap() {
@@ -216,7 +295,7 @@ function degjo() {
 function cek() {
   if (pamja !== 'pulsi') return;
   clearTimeout(rifresko);
-  rifresko = setTimeout(() => { if (pamja === 'pulsi') viewPulsi(); }, 900);
+  rifresko = setTimeout(() => { if (pamja === 'pulsi') viewPulsi(); numrat(); }, 900);
 }
 
 /* ---------------------------------------------------------- terreni */
@@ -391,6 +470,7 @@ async function kthejePorosine(btn, orderId) {
       { p_order_id: orderId, p_status: 'ne_pritje', p_reason: null });
     if (error) throw error;
     await viewPorosite();
+    numrat();
   } catch (e) {
     setBusy(btn, false, 'Kthe në pritje');
     showAlert(al, gabim(e));
@@ -562,6 +642,7 @@ async function fshiLlogarine(btn) {
     const { error } = await sb.rpc('admin_delete_user', { p_id: btn.dataset.fshi });
     if (error) throw error;
     await viewPerdoruesit();
+    numrat();
     showAlert(al, `Llogaria e ${btn.dataset.emri} u fshi.`, 'ok');
     setTimeout(() => hideAlert(al), 3000);
   } catch (e) {
@@ -624,6 +705,7 @@ async function derqoFjalekalimin(kutia, fusha, veprimi, username, emri, ruaj, rr
 
     fusha.value = '';
     await viewPerdoruesit();
+    numrat();
     showAlert(al, `${emri}: ${trup.mesazhi || 'u krye'} Jepja fjalëkalimin vetëm atij, dhe do t'i kërkohet ta ndërrojë në hyrjen e parë.`, 'ok');
   } catch (e) {
     setBusy(btn, false, veprimi === 'krijo' ? 'Krijo' : 'Rivendos');
