@@ -2,6 +2,7 @@ import { sb } from './core/sb.js';
 import { requireProfile, signOut } from './core/auth.js';
 import { el, setBusy, showAlert, hideAlert } from './core/ui.js';
 import { registerSW } from './core/pwa.js';
+import { sa as saNeRadhe, degjo as degjoRadhen } from './core/radha.js';
 import { renderAgjent } from './agjent.js';
 import { renderMenaxher } from './menaxher.js';
 import { renderDistributor } from './distributor.js';
@@ -133,18 +134,34 @@ function render() {
   ROUTES[mine]();
 }
 
-/* Shirit i hollë kur s'ka lidhje. Agjenti duhet ta dijë pse lista nuk
-   ngarkohet, në vend që të mendojë se sistemi është prishur. */
-function shfaqOffline() {
-  if (document.getElementById('netbar')) return;
-  const b = document.createElement('div');
-  b.id = 'netbar'; b.className = 'netbar'; b.setAttribute('role', 'status');
-  b.textContent = 'Pa lidhje me internetin — të dhënat e reja nuk ngarkohen.';
-  document.querySelector('.app').prepend(b);
+/* Shirit i hollë kur s'ka lidhje ose kur ka punë që pret të dërgohet.
+   Agjenti duhet ta dijë pse lista nuk ngarkohet — dhe, më e rëndësishmja,
+   se vizitat e tij nuk humbën, thjesht presin sinjalin. */
+function shiriti() {
+  const n = saNeRadhe();
+  const jashte = !navigator.onLine;
+  let b = document.getElementById('netbar');
+
+  if (!jashte && !n) { if (b) b.remove(); return; }
+
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'netbar'; b.className = 'netbar'; b.setAttribute('role', 'status');
+    document.querySelector('.app').prepend(b);
+  }
+
+  b.classList.toggle('netbar--pret', !jashte && n > 0);
+  b.textContent = jashte
+    ? (n ? `Pa lidhje — ${n} ${n === 1 ? 'veprim i ruajtur' : 'veprime të ruajtura'}, do të dërgohen vetë.`
+         : 'Pa lidhje me internetin — të dhënat e reja nuk ngarkohen.')
+    : `Po dërgohen ${n} ${n === 1 ? 'veprim' : 'veprime'}…`;
 }
 
-window.addEventListener('online',  () => { const b = el('#netbar'); if (b) b.remove(); });
-window.addEventListener('offline', shfaqOffline);
+const shfaqOffline = shiriti;
+
+window.addEventListener('online',  shiriti);
+window.addEventListener('offline', shiriti);
+degjoRadhen(shiriti);
 
 (async () => {
   try {

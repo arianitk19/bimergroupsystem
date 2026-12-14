@@ -6,6 +6,7 @@
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
          DITET, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora } from './core/ui.js';
+import { provoOseVendos, sa as saNeRadhe, degjo as degjoRadhen, derdh } from './core/radha.js';
 
 const PLANI_KEY = 'bimer.plani';
 
@@ -325,11 +326,26 @@ async function checkIn(btn, clientId) {
   setBusy(btn, true, '…');
   try {
     const { lat, lng } = await pozicioni();
-    const { error } = await sb.rpc('check_in', {
-      p_client_id: clientId, p_route_plan_id: plani.id, p_lat: lat ?? null, p_lng: lng ?? null
+    /* ID-ja dhe ora caktohen ketu, jo ne server: keshtu vizita ka identitet
+       edhe pa linje, dhe ora mbetet ajo e çastit kur agjenti hyri vertet
+       ne dyqan — jo ajo kur telefoni gjeti sinjal. */
+    const visitId = crypto.randomUUID();
+    const kur = new Date().toISOString();
+
+    const r = await provoOseVendos('check_in', {
+      p_client_id: clientId, p_route_plan_id: plani.id,
+      p_lat: lat ?? null, p_lng: lng ?? null,
+      p_visit_id: visitId, p_at: kur
     });
-    if (error) throw error;
-    await ngarko(plani.id);
+
+    if (r.offline) {
+      /* Ekrani vazhdon sikur te kishte kaluar — sepse do te kaloje. */
+      const rr = rreshtat.find(x => x.client_id === clientId);
+      if (rr) { rr.open_visit_id = visitId; if (rr.latitude == null && lat != null) { rr.latitude = lat; rr.longitude = lng; } }
+      vizato();
+    } else {
+      await ngarko(plani.id);
+    }
   } catch (e) {
     setBusy(btn, false, 'Check-in');
     showAlert(al, gabim(e));
@@ -406,17 +422,25 @@ function sheetCheckOut(visitId, clientId) {
     setBusy(ruaj, true, 'Po ruaj…');
     try {
       const { lat, lng } = await pozicioni();
-      const { error } = await sb.rpc('check_out', {
+      const r = await provoOseVendos('check_out', {
         p_visit_id: visitId,
         p_comment: wrap.querySelector('#cmt').value.trim() || null,
         p_has_order: porosi,
         p_order_note: porosi ? nota : null,
         p_urgency: urgjenca,
-        p_lat: lat ?? null, p_lng: lng ?? null
+        p_lat: lat ?? null, p_lng: lng ?? null,
+        p_at: new Date().toISOString()
       });
-      if (error) throw error;
-      close();
-      await ngarko(plani.id);
+      if (r.offline) {
+        /* Mbyllja ruhet per me vone; lista vazhdon sikur vizita te kete mbaruar. */
+        const rr = rreshtat.find(x => x.open_visit_id === visitId);
+        if (rr) { rr.open_visit_id = null; rr.done_today = true; }
+        close();
+        vizato();            // serveri s'e di ende; mos e fshij punen e ruajtur
+      } else {
+        close();
+        await ngarko(plani.id);
+      }
     } catch (e) {
       setBusy(ruaj, false, 'Mbyll vizitën');
       showAlert(sAl, gabim(e));

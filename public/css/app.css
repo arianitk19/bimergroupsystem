@@ -719,3 +719,6 @@ a{color:var(--sky-ink)}
   font:inherit;font-size:15px;background:var(--paper);color:var(--ink);
 }
 .pwd__in:focus{outline:2px solid var(--ink);outline-offset:1px}
+
+/* Kur radha po derdhet, shiriti nuk është alarm por njoftim i qetë. */
+.netbar--pret{background:var(--mist);color:var(--ink-mute)}
