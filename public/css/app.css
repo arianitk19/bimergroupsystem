@@ -758,19 +758,25 @@ a{color:var(--sky-ink)}
   position:relative;
 }
 
+/* Numri rri si numer, pa rreth dhe pa sfond. Rrethi dilte si nje sfere e
+   zeze ne pamjen e erret — ngjyrat e tij ishin te erreta vete — dhe nje
+   shenje e tille terheq me shume vemendje se sa vlen. */
 .tabs__numer{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:19px;height:19px;padding:0 5px;
-  border-radius:999px;background:var(--mist);color:var(--ink-mute);
-  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;
-  line-height:1;
+  font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;
+  color:var(--ink-mute);line-height:1;
 }
-.tabs button[aria-selected="true"] .tabs__numer{
-  background:var(--ink);color:var(--paper);
-}
+.tabs button[aria-selected="true"] .tabs__numer{color:var(--ink)}
 
 /* Shiriti mbetet i dukshem kur lista poshte tij eshte e gjate: me 2.572
-   pika, kthimi lart vetem per te nderruar kategorine eshte punë e kotë. */
+   pika, kthimi lart vetem per te nderruar kategorine eshte punë e kotë.
+   left:0 e mban te palevizur edhe kur faqja rreshqet anash. */
 @media (min-width:720px){
-  .bar{position:sticky;top:0;z-index:20;background:var(--paper)}
+  .bar{position:sticky;top:0;left:0;z-index:20;background:var(--paper)}
 }
+
+/* Kategorite nuk e shtyjne kurre faqen anash: rreshqasin brenda vetes.
+   Perndryshe gjashte etiketa e bejne gjithe faqen te levizshme djathtas,
+   dhe atehere edhe shiriti i ngjitur levizte bashke me te. */
+.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.bar{max-width:100%}
