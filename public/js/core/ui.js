@@ -33,12 +33,19 @@ export function setBusy(button, busy, label) {
 }
 
 export function showAlert(node, message, kind) {
+  if (!node) return;
   node.textContent = message;
   node.className = 'alert' + (kind === 'ok' ? ' alert--ok' : '');
   node.hidden = false;
+  // Njoftimi rri ne krye te pamjes. Nese perdoruesi eshte rreshkitur poshte
+  // — p.sh. te rreshti i fundit i listes se perdoruesve — mesazhi shfaqet
+  // jashte ekranit dhe veprimi duket sikur nuk ndodhi fare. Prandaj e
+  // sjellim ne shikim: nje njoftim qe nuk shihet nuk eshte njoftim.
+  try { node.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  catch { try { node.scrollIntoView(); } catch { /* s'ka ku te rreshkitet */ } }
 }
 
-export function hideAlert(node) { node.hidden = true; }
+export function hideAlert(node) { if (node) node.hidden = true; }
 
 export function escapeHtml(s) {
   return String(s == null ? '' : s)
