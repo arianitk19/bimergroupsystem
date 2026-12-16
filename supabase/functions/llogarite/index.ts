@@ -66,9 +66,18 @@ Deno.serve(async (req) => {
   if (fjalekalim.length < 6)
     return pergjigje({ gabim: "Fjalëkalimi duhet së paku 6 shenja." }, 400);
 
-  const { data: plan } = await admin.schema("app")
-    .from("account_plan").select("username").eq("username", username).maybeSingle();
-  if (!plan)
+  // Skema `app` nuk ekspozohet nga PostgREST — me qellim. Prandaj plani
+  // pyetet permes dritares `public.plani_ka_perdoruesin`, qe kthen vetem
+  // po ose jo dhe thirret vetem nga roli i sherbimit.
+  //
+  // Gabimi NUK kapercehet: me pare `error` hidhej tej, keshtu qe nje
+  // deshtim leximi shfaqej si "nuk eshte ne plan" per nje person qe ishte
+  // fare mire ne plan, dhe e dergonte kerkimin ne drejtim te gabuar.
+  const { data: nePlan, error: ePlan } = await admin
+    .rpc("plani_ka_perdoruesin", { p_username: username });
+  if (ePlan)
+    return pergjigje({ gabim: "Plani i llogarive nuk u lexua dot: " + ePlan.message }, 500);
+  if (!nePlan)
     return pergjigje({ gabim: "Ky përdorues nuk është në planin e llogarive." }, 400);
 
   const email = username + "@" + DOMENI;
