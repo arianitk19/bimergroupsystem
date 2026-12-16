@@ -671,6 +671,61 @@ async function sheetDetaje(clientId) {
       <button class="btn btn--ghost2" data-x type="button">Mbyll</button>
     </div>`);
 
+  /* Ruajtja e lokacionit. Ky mbajtes RRI KETU, jo te fletë(): atje nuk
+     ekzistojne as clientId as rreshti, dhe fletë() perdoret edhe nga
+     check-out-i e nga shtimi i pikes, ku butoni nuk ekziston fare —
+     nje querySelector mbi null i rrezonte te dyja ato flete. */
+  const butoniLok = wrap.querySelector('#dRuajLok');
+  if (butoniLok) {
+    /* Ruajtja e lokacionit: GPS-i merret ne çastin e shtypjes, pra duke
+       qene te pika. Ky eshte burimi me i sakte qe ka sistemi. */
+    butoniLok.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget;
+      const teksti = b.textContent;
+      const kutia = wrap.querySelector('.det__loc');
+      const shenim = wrap.querySelector('.det__locn');
+      /* Gabimi duhet te duket brenda fletes. Nje alert te paneli poshte saj
+         nuk e sheh askush, sepse fleta e mbulon. */
+      const thuaj = (msg) => { shenim.textContent = msg; shenim.classList.add('det__locn--keq'); };
+
+      shenim.classList.remove('det__locn--keq');
+      setBusy(b, true, 'Po marr pozicionin…');
+      try {
+        const poz = await pozicioniSakte();
+        const keq = koordinateEKeqe(poz);
+        if (keq) {
+          const sqarim = poz.arsye === 'pa_leje'
+            ? 'Lejo vendndodhjen për këtë faqe në cilësimet e telefonit.'
+            : poz.arsye === 'vonoi' ? 'GPS-i nuk u përgjigj. Provo përsëri jashtë.' : keq;
+          setBusy(b, false, teksti);
+          return thuaj(sqarim);
+        }
+
+        const { error } = await sb.rpc('set_client_location',
+          { p_client_id: clientId, p_lat: poz.lat, p_lng: poz.lng });
+        if (error) throw error;
+
+        /* Fjalia premton harten, prandaj harta duhet te shfaqet vertet —
+           pa e mbyllur e rihapur fleten. */
+        r.latitude = poz.lat; r.longitude = poz.lng;
+        kutia.innerHTML = '';
+        const ok = document.createElement('span');
+        ok.className = 'det__locn';
+        ok.textContent = `Lokacioni u ruajt · saktësi ±${Math.round(poz.sakt || 0)} m`;
+        const harta = document.createElement('a');
+        harta.className = 'det__map';
+        harta.target = '_blank'; harta.rel = 'noopener';
+        harta.href = `https://www.google.com/maps/search/?api=1&query=${poz.lat},${poz.lng}`;
+        harta.textContent = 'Hap në hartë';
+        kutia.append(harta, ok);
+      } catch (e) {
+        setBusy(b, false, teksti);
+        thuaj(gabim(e));
+      }
+    });
+  }
+
+
   const v = Array.isArray(r.last_four) ? r.last_four : [];
   wrap.querySelector('#dVizitat').innerHTML = v.length
     ? '<ul class="det__list">' + v.map(x => {
@@ -714,53 +769,6 @@ function fletë(html) {
   document.body.appendChild(wrap);
   const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
   function esc(e) { if (e.key === 'Escape') close(); }
-  /* Ruajtja e lokacionit: GPS-i merret ne çastin e shtypjes, pra duke
-     qene te pika. Ky eshte burimi me i sakte qe ka sistemi. */
-  wrap.querySelector('#dRuajLok').addEventListener('click', async (ev) => {
-    const b = ev.currentTarget;
-    const teksti = b.textContent;
-    const kutia = wrap.querySelector('.det__loc');
-    const shenim = wrap.querySelector('.det__locn');
-    /* Gabimi duhet te duket brenda fletes. Nje alert te paneli poshte saj
-       nuk e sheh askush, sepse fleta e mbulon. */
-    const thuaj = (msg) => { shenim.textContent = msg; shenim.classList.add('det__locn--keq'); };
-
-    shenim.classList.remove('det__locn--keq');
-    setBusy(b, true, 'Po marr pozicionin…');
-    try {
-      const poz = await pozicioniSakte();
-      const keq = koordinateEKeqe(poz);
-      if (keq) {
-        const sqarim = poz.arsye === 'pa_leje'
-          ? 'Lejo vendndodhjen për këtë faqe në cilësimet e telefonit.'
-          : poz.arsye === 'vonoi' ? 'GPS-i nuk u përgjigj. Provo përsëri jashtë.' : keq;
-        setBusy(b, false, teksti);
-        return thuaj(sqarim);
-      }
-
-      const { error } = await sb.rpc('set_client_location',
-        { p_client_id: clientId, p_lat: poz.lat, p_lng: poz.lng });
-      if (error) throw error;
-
-      /* Fjalia premton harten, prandaj harta duhet te shfaqet vertet —
-         pa e mbyllur e rihapur fleten. */
-      r.latitude = poz.lat; r.longitude = poz.lng;
-      kutia.innerHTML = '';
-      const ok = document.createElement('span');
-      ok.className = 'det__locn';
-      ok.textContent = `Lokacioni u ruajt · saktësi ±${Math.round(poz.sakt || 0)} m`;
-      const harta = document.createElement('a');
-      harta.className = 'det__map';
-      harta.target = '_blank'; harta.rel = 'noopener';
-      harta.href = `https://www.google.com/maps/search/?api=1&query=${poz.lat},${poz.lng}`;
-      harta.textContent = 'Hap në hartë';
-      kutia.append(harta, ok);
-    } catch (e) {
-      setBusy(b, false, teksti);
-      thuaj(gabim(e));
-    }
-  });
-
   wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
   document.addEventListener('keydown', esc);
   return wrap;
