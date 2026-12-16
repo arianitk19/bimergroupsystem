@@ -12,6 +12,9 @@ import { el, setBusy, showAlert, hideAlert, escapeHtml,
          emriIDites, ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
 import { bejXlsx, shkarko } from './core/xlsx.js';
 
+const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
+                  agjent:'Agjent', distributor:'Distributor' };
+let lidhurPerMasen = false, masaKoha = null;
 const PAMJET = [
   { id: 'pulsi',       etiketa: 'Sot' },
   { id: 'terreni',     etiketa: 'Terreni' },
@@ -69,8 +72,6 @@ const RAPORTET = {
     bosh: 'Të gjitha pikat janë vizituar në këtë interval.'
   }
 };
-const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
-                  agjent:'Agjent', distributor:'Distributor' };
 
 let view, profile, pamja = 'pulsi', seria = 0, kanali = null, rifresko = null;
 let llojiRaportit = 'person';
@@ -157,7 +158,6 @@ function skelet() {
   }
 }
 
-let lidhurPerMasen = false, masaKoha = null;
 
 /* Shenja rreshqet nen kategorine e hapur ne vend qe te kerceje: levizja
    tregon nga ku erdhe dhe ku je, dhe ne nje shirit me gjashte kategori

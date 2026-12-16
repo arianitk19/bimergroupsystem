@@ -39,6 +39,7 @@ export async function loadProfile(userId) {
   return data;
 }
 
+const PROFIL_KEY = 'bimer.profili';
 export async function signOut() {
   try { localStorage.removeItem(PROFIL_KEY); } catch (_) {}
   try { await sb.auth.signOut(); } catch (_) {}
@@ -49,7 +50,6 @@ export function panelFor(role) {
 }
 
 /* Perdoret nga çdo panel: kthen profilin ose e dergon ne login. */
-const PROFIL_KEY = 'bimer.profili';
 
 function ruajProfilin(p) {
   try { localStorage.setItem(PROFIL_KEY, JSON.stringify(p)); } catch (_) {}

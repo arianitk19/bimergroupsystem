@@ -98,10 +98,14 @@ async function viewPlanPicker() {
   // fund. Renditja e bazes eshte alfabetike mbi tekstin e dites, qe do te
   // thoshte 'enjte' para 'hane' — pra te merkuren agjenti gjente ne krye
   // planet e se enjtes. Agjenti hap aplikacionin per diten qe ka perpara.
-  const sot = rendiISotem();
+  // Emri "sot" eshte zene nga funksioni i dates ne krye te skedarit.
+  // Nje const me te njejtin emer e bllokon ate per gjithe bllokun, edhe
+  // me larte, keshtu qe thirrja sot() ne shiritin e siperm plaste me
+  // ReferenceError dhe "Ndrysho" nuk hapte asgje.
+  const rendiSot = rendiISotem();
   const rradha = (p) => {
     const r = rendiIDites(p.workday);
-    return r >= 98 ? 1000 + r : (r - sot + 7) % 7;
+    return r >= 98 ? 1000 + r : (r - rendiSot + 7) % 7;
   };
   data.sort((x, y) => rradha(x) - rradha(y) || (x.sheet_order || 0) - (y.sheet_order || 0));
 
@@ -122,7 +126,7 @@ async function viewPlanPicker() {
     for (const p of lista) {
       if (p.workday !== dita) {
         dita = p.workday;
-        const sotKjo = rendiIDites(dita) === sot;
+        const sotKjo = rendiIDites(dita) === rendiSot;
         html += `<li class="plans__day">${escapeHtml(emriIDites(dita))}${
           sotKjo ? ' <span class="plans__sot">sot</span>' : ''}</li>`;
       }

@@ -24,6 +24,11 @@ export default [
       }
     },
     rules: {
+      // Kapi me 16.12.2026 nje const qe mbulonte nje funksion te modulit:
+      // emri bllokohej per gjithe bllokun dhe thirrja me siper plaste me
+      // ReferenceError. Pa kete rregull, deshtimi ishte krejt i heshtur.
+      "no-use-before-define": ["error", { functions: false, variables: true }],
+
       "no-undef": "error",
       "no-unused-vars": ["warn", { args: "none", varsIgnorePattern: "^_" }],
       "no-dupe-keys": "error",

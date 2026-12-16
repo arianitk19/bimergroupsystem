@@ -8,6 +8,10 @@ import { renderMenaxher } from './menaxher.js';
 import { renderDistributor } from './distributor.js';
 import { renderAdmin } from './admin.js';
 
+const HASH = {
+  agjent: '#/agjent', menaxher: '#/menaxher',
+  distributor: '#/distributor', super_admin: '#/admin'
+};
 registerSW();
 
 const ROLE_SQ = {
@@ -97,10 +101,6 @@ function viewPasswordChange() {
   });
 }
 
-const HASH = {
-  agjent: '#/agjent', menaxher: '#/menaxher',
-  distributor: '#/distributor', super_admin: '#/admin'
-};
 
 const ROUTES = {
   '#/fjalekalimi': viewPasswordChange,
