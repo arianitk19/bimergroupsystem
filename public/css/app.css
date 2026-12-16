@@ -1013,3 +1013,18 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 @media (hover:none){
   .kal__ditë:active,.kal__nav:active{transform:scale(.94)}
 }
+
+/* ------------------------------------------------- progresi i dites ----
+   Shiriti rrinte si vije me 10px siper dhe 11px poshte. Me 2 nga 52 mbushja
+   eshte 4% — praktikisht e padukshme — prandaj mbetej nje vije e zbrazet me
+   hapesire rreth saj, qe lexohej si ndares pa kuptim.
+
+   Tani rri ne vete buzen e poshtme te kokes se ngjitur: buza ekziston
+   gjithsesi, progresi thjesht e ngjyros. Asnje hapesire e re, asnje vije e
+   dyte, dhe teksti "2 nga 52" e thote numrin sakte per ata qe e duan. */
+.bar__bar{
+  position:absolute;left:0;right:0;bottom:-1px;
+  margin:0;height:2px;border-radius:0;
+  background:transparent;overflow:hidden;
+}
+.bar__fill{display:block;height:100%}
