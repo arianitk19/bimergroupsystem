@@ -31,6 +31,14 @@
   --off:#b9b9b1;     /* butoni i fikur */
   --note:#fbf0ee;    /* arsyeja e porosise */
 
+  /* Lartesia e shiritit te siperm, qe koka e planit te ngjitet pikerisht
+     nen te. Pa kete, `top: var(--top-h)` ishte i pavlefshem dhe binte ne
+     `auto` — dhe nje element sticky pa prag nuk ngjitet kurre. Prandaj
+     koka e listes se dites ikte me rreshtimin: agjenti humbte planin,
+     kerkimin dhe butonat sapo kalonte pak rreshta.
+     10px + logoja 26px + 10px + vija 1px, plus zona e sigurt ne iPhone. */
+  --top-h: calc(max(10px, env(safe-area-inset-top)) + 37px);
+
   --r:10px;
   --tap:48px;           /* lartesia minimale e nje elementi qe preket */
   --pad:20px;
@@ -797,7 +805,12 @@ a{color:var(--sky-ink)}
    dhe atehere edhe shiriti i ngjitur levizte bashke me te. */
 .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.bar{max-width:100%}
+/* Me pare ketu ishte `.bar{max-width:100%}`, e shtuar kur shiriti i skedave
+   e levizte faqen anash. Por koka e planit del 20px jashte çdo ane me margjina
+   negative, qe te shkoje buze me buze; `max-width:100%` e kthente ne gjeresine
+   e brendshme dhe e linte nje rrip te zbuluar ne te djathte, ku dukeshin copeza
+   te rreshtave qe rreshkisnin poshte saj. Kufizimi i takon vetem skedave, dhe
+   aty eshte. */
 
 /* Shenja e dites se sotme ne listen e planeve. */
 .plans__sot{

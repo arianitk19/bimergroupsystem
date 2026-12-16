@@ -74,7 +74,7 @@ function gabim(e) {
 /* ------------------------------------------------- pamja: zgjidh planin */
 async function viewPlanPicker() {
   view.innerHTML = `
-    <div class="bar" style="top:57px">
+    <div class="bar">
       <div class="bar__row"><span class="bar__plan">Zgjidh planin e ditës</span></div>
       <div class="bar__meta">Sot është ${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(sot())}</div>
       <div class="srch">
