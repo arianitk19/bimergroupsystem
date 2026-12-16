@@ -38,14 +38,16 @@ select 'N) historik statusi: '||count(*) from order_status_history;
 select 'O) komente: '||count(*) from visit_comments;
 select 'P) kohezgjatja u llogarit: '||(duration_seconds is not null)::text from visits limit 1;
 
--- Check-out pa check-in duhet te refuzohet
-do $$
-begin
-  perform check_out((select id from v));
-  raise notice 'Q) GABIM: check-out i dyte u lejua';
-exception when others then
-  raise notice 'Q) check-out pa check-in u bllokua: %', sqlerrm;
-end $$;
+-- Check-out i dyte: qe nga migrimi 28 nuk ngre me gabim por kthen
+-- rezultatin e meparshem. Kjo eshte e domosdoshme per punen pa internet:
+-- nje pergjigje e humbur ne rruge risjell te njejten kerkese, dhe agjenti
+-- nuk duhet te shohe gabim per nje pune qe kishte kaluar.
+-- Ajo qe ka rendesi eshte te mos dyfishohet asgje.
+select 'Q) check-out i dyte kthen perseritje: '||
+  coalesce((check_out((select id from v)) ->> 'perseritje'),'JO') ;
+
+select 'Q2) porosi pas risjelljes (pritet 1): '||count(*) from orders;
+select 'Q3) komente pas risjelljes (pritet 1): '||count(*) from visit_comments;
 
 -- Historiku i kater vizitave
 select 'R) last_four pas vizites: '||jsonb_array_length(last_four)

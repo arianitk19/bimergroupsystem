@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# =====================================================================
+# Prova e plote e sistemit, nga e para.
+#
+# Ndertohet nje baze e zbrazet, zbatohen te gjitha migrimet me rend,
+# hidhet seed-i dhe fiksaturat, dhe ekzekutohen testet. Çdo gje brenda
+# transaksioneve qe kthehen mbrapsht: nuk mbetet asnje rresht.
+#
+# Perdorimi:  PGHOST=... PGPORT=... PGUSER=... bash scripts/test.sh
+# =====================================================================
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export PGHOST="${PGHOST:-/tmp}" PGPORT="${PGPORT:-5433}"
+export PGUSER="${PGUSER:-postgres}" PGDATABASE="${PGDATABASE:-postgres}"
+
+q() { psql -v ON_ERROR_STOP=1 -q "$@"; }
+gab=0
+
+echo "── 1. Analiza statike e kodit ───────────────────────────────"
+if command -v npx >/dev/null 2>&1 && [ -f eslint.config.mjs ]; then
+  npx eslint public/js public/sw.js --no-config-lookup -c eslint.config.mjs || gab=1
+else
+  echo "   (eslint nuk u gjet — kalohet)"
+fi
+for f in $(find public -name '*.js' -not -path '*/vendor/*'); do
+  node --check "$f" >/dev/null || { echo "   sintaksë e gabuar: $f"; gab=1; }
+done
+echo "   sintaksa: ok"
+
+echo "── 2. Migrimet nga e para ───────────────────────────────────"
+q -f supabase/tests/00_shim_lokal.sql
+for m in supabase/migrations/*.sql; do
+  q -f "$m" || { echo "   DËSHTOI: $m"; gab=1; break; }
+done
+echo "   $(ls supabase/migrations/*.sql | wc -l) migrime: ok"
+
+echo "── 3. Të dhënat dhe fiksaturat ──────────────────────────────"
+q -f supabase/seed/klientet.sql
+q -f supabase/tests/00b_fiksaturat.sql
+psql -tc "select '   kliente: '||count(*)||', profile: '||(select count(*) from profiles) from clients;"
+
+echo "── 4. Testet ────────────────────────────────────────────────"
+for t in supabase/tests/0[123]*.sql; do
+  echo "   $(basename "$t")"
+  dalja=$(psql -q -f "$t" 2>&1)
+  echo "$dalja" | grep -E "GABIM|ERROR" && gab=1 || true
+  echo "$dalja" | grep -oE "^ [A-Z][0-9]?\)[^|]*" | sed 's/^/     /' || true
+  echo "$dalja" | grep -oE "NOTICE:  [A-Z][0-9]? ok:.*" | sed 's/NOTICE:  /     /' || true
+done
+
+echo "─────────────────────────────────────────────────────────────"
+[ $gab -eq 0 ] && echo "✓ Gjithçka kaloi" || { echo "✗ Ka dështime"; exit 1; }
