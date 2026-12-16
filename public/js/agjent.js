@@ -430,6 +430,12 @@ function sheetCheckOut(visitId, clientId) {
   uN.addEventListener('click', () => { urgjenca='normale'; uN.setAttribute('aria-pressed','true'); uU.setAttribute('aria-pressed','false'); });
   uU.addEventListener('click', () => { urgjenca='urgjente'; uU.setAttribute('aria-pressed','true'); uN.setAttribute('aria-pressed','false'); });
 
+  /* Pozicioni nis tani, kur hapet fleta — jo kur shtypet "Mbyll vizitën".
+     Agjentja shkruan komentin ndersa GPS-i punon, keshtu ruajtja nuk pret
+     fare. Dhe nese sistemi kerkon lejen, dialogu del kur ka kohe per te,
+     jo ne çastin kur ajo po del nga dyqani me telefonin ne dore. */
+  const pozitaNisi = pozicioni();
+
   const ruaj = wrap.querySelector('#ruaj');
   ruaj.addEventListener('click', async () => {
     hideAlert(sAl);
@@ -441,7 +447,7 @@ function sheetCheckOut(visitId, clientId) {
     punon = true;
     setBusy(ruaj, true, 'Po ruaj…');
     try {
-      const { lat, lng } = await pozicioni();
+      const { lat, lng } = await pozitaNisi;
       const r = await provoOseVendos('check_out', {
         p_visit_id: visitId,
         p_comment: wrap.querySelector('#cmt').value.trim() || null,

@@ -832,8 +832,9 @@ async function viewCilesia() {
     <div class="sum sum--8">
       ${qeliza.map(([n, t]) =>
         `<div class="sum__cell"><b>${n}</b><span>${escapeHtml(t)}</span></div>`).join('')}
-      ${/* Mbush rreshtin e fundit, qe te mos mbetet nje kuti bosh gri. */''}
-      ${'<div class="sum__cell"></div>'.repeat((4 - qeliza.length % 4) % 4)}
+      ${/* Pa qeliza mbushese. Mbushja llogaritej per kater shtylla, por ne
+           telefon rrjeta ka dy — prandaj ajo vete e krijonte kutine bosh qe
+           synonte te shmangte. Tani e fundit ze hapesiren qe mbetet, nga CSS-ja. */''}
     </div>
     <h2 class="nen" style="margin-top:22px">Dublikatat</h2>
     <p class="udhezim">I njëjti emër dy herë brenda një plani. Mund të jenë dy

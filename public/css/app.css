@@ -651,6 +651,15 @@ a{color:var(--sky-ink)}
   .sum__cell:last-child:nth-child(odd){grid-column:auto}
 }
 
+/* Ne rrjeten me kater shtylla, qeliza e fundit ze deri ne fund te rreshtit
+   sipas vendit ku bie. Keshtu nuk mbetet kurre nje kuti bosh perbri saj,
+   ne asnje gjeresi, dhe pa pasur nevoje per qeliza mbushese ne JS. */
+@media (min-width:560px){
+  .sum .sum__cell:last-child:nth-child(4n+1){grid-column:1 / -1}
+  .sum .sum__cell:last-child:nth-child(4n+2){grid-column:2 / -1}
+  .sum .sum__cell:last-child:nth-child(4n+3){grid-column:3 / -1}
+}
+
 /* ===================================================================
    Objektivat e prekjes ne telefon
    ------------------------------------------------------------------
