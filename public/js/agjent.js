@@ -340,6 +340,9 @@ async function checkIn(btn, clientId) {
   if (punon || Date.now() - uVizatua < FRENIM) return;
   punon = true;
   const al = el('#al'); hideAlert(al);
+  /* Pa plan te hapur, plani.id plaste me TypeError dhe agjenti lexonte nje
+     mesazh teknik qe nuk i thoshte asgje. */
+  if (!plani) return showAlert(al, 'Plani nuk është i hapur. Rifresko faqen dhe zgjidhe planin.');
   setBusy(btn, true, '…');
   try {
     const { lat, lng } = await pozicioni();
@@ -803,10 +806,26 @@ export async function renderAgjent(node, prof, opts = {}) {
   onBack = opts.onBack || null;
   filtri = opts.filtro || '';
 
-  if (opts.planId) { await viewDita(opts.planId); return; }
+  /* Nje perjashtim ketu linte ekran krejt bosh. Agjenti nuk sheh konsole:
+     per te, aplikacioni thjesht nuk hapej, pa asnje shpjegim dhe pa dalje.
+     Nje mesazh dhe nje buton jane gjithmone me mire se zbrazetia. */
+  try {
+    if (opts.planId) { await viewDita(opts.planId); return; }
 
-  let ruajtur = null;
-  try { ruajtur = localStorage.getItem(PLANI_KEY); } catch (_) {}
-  if (ruajtur) await viewDita(ruajtur);
-  else await viewPlanPicker();
+    let ruajtur = null;
+    try { ruajtur = localStorage.getItem(PLANI_KEY); } catch (_) {}
+    if (ruajtur) await viewDita(ruajtur);
+    else await viewPlanPicker();
+  } catch (e) {
+    view.innerHTML = `<div class="alert" role="alert">
+        Paneli nuk u hap: ${escapeHtml(gabim(e))}
+      </div>
+      <button class="btn" id="riprovo" type="button">Provo përsëri</button>`;
+    const b = view.querySelector('#riprovo');
+    if (b) b.addEventListener('click', () => {
+      try { localStorage.removeItem(PLANI_KEY); } catch (_) {}
+      plani = null;
+      renderAgjent(node, prof, { ...opts, planId: null });
+    });
+  }
 }
