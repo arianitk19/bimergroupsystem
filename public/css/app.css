@@ -1041,3 +1041,33 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   background:transparent;overflow:hidden;
 }
 .bar__fill{display:block;height:100%}
+
+/* ------------------------------------------------ syri i fjalekalimit --
+   Me pare ikona ishte e njejta ne te dyja gjendjet: ndryshonin vetem
+   atributet per lexuesit e ekranit, keshtu qe me sy dukej e njejta gje,
+   vetem pak me e zbehte. Tani syri i hapur do te thote "shtyp per ta
+   pare", syri i prere "shtyp per ta fshehur" — dhe kur fjalekalimi eshte
+   i zbuluar, ikona merr ngjyren e theksit, qe kjo te mos kaloje pa u
+   vene re ne nje telefon qe e mban dikush tjeter ne dore. */
+.field__peek{
+  background:none;border:0;padding:0;cursor:pointer;
+  transition:color .16s ease;
+}
+.peek__ikonë{
+  grid-area:1 / 1;
+  transition:opacity .18s ease, transform .18s cubic-bezier(.22,1,.36,1);
+}
+.field__peek[aria-pressed="false"] .peek__ikonë--dukshëm,
+.field__peek[aria-pressed="true"]  .peek__ikonë--fshehur{
+  opacity:0; transform:scale(.72);
+}
+.field__peek[aria-pressed="true"]{color:var(--sky-ink)}
+.field__peek:focus-visible{
+  outline:none;box-shadow:0 0 0 3px var(--sky-wash);color:var(--ink);
+}
+.field__peek:active{transform:scale(.9)}
+
+@media (prefers-reduced-motion:reduce){
+  .peek__ikonë{transition:none}
+  .field__peek:active{transform:none}
+}
