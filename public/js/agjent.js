@@ -244,21 +244,30 @@ function vizato() {
     const klasa = r.open_visit_id ? ' row--hapur' : (r.done_today ? ' row--bere' : '');
     const st = statusLabel(r.cooperation_status);
     const bazë = [r.address_text, r.type_code].filter(Boolean).map(escapeHtml).join(' · ');
+    /* Statusi dilte brenda rreshtit te meta-se, i kuq dhe i trashe. Nje
+       fraze si "bashkepunim i nderprere" e thyente rreshtin ne dy dhe
+       ngjeshej pas butonit. Tani ze rreshtin e vet: nuk perplaset kurre,
+       dhe lexohet me shpejt sepse rri gjithmone ne te njejtin vend. */
     const stHtml = st
-      ? (bazë ? ' · ' : '') +
-        `<b class="${r.cooperation_status === 'nderprere' ? 'st--x' : 'st--o'}">${escapeHtml(st)}</b>`
+      ? `<span class="row__st${r.cooperation_status === 'nderprere'
+          ? ' row__st--x' : ''}">${escapeHtml(st)}</span>`
       : '';
     /* Pa kete shenje, agjenti s'ka si ta dije cilat pika i mungon lokacioni —
        dhe pa te s'ka kush i mbush 2.572 koordinatat qe sot jane bosh. */
+    /* Me pare kjo ishte etikete me tekst. Por 48 nga 52 pikat e nje plani
+       e kane, pra perseritej ne çdo rresht, e thyente rreshtin ne dy dhe e
+       ngjeshte butonin. Nje shenje e qete e thote te njejten gje pa bertitur;
+       numri i plote rri ne krye, ku agjenti vepron mbi te. */
     const paLok = (r.latitude == null || r.longitude == null)
-      ? '<span class="pik" title="Pa lokacion të ruajtur">pa lokacion</span>' : '';
+      ? '<i class="pik" role="img" aria-label="Pa lokacion të ruajtur"'
+        + ' title="Pa lokacion të ruajtur"></i>' : '';
 
     html += `<li class="row${klasa}" data-c="${r.client_id}">
       <span class="row__nr">${r.original_nr ?? ''}</span>
       <span class="row__body" role="button" tabindex="0">
-        <span class="row__name">${escapeHtml(r.name || '(pa emër)')}</span>
-        ${(bazë || stHtml || paLok) ? `<span class="row__meta">${bazë}${stHtml}${
-          (bazë || stHtml) && paLok ? ' · ' : ''}${paLok}</span>` : ''}
+        <span class="row__name">${escapeHtml(r.name || '(pa emër)')}${paLok}</span>
+        ${bazë ? `<span class="row__meta">${bazë}</span>` : ''}
+        ${stHtml}
       </span>
       <span class="row__side">
         ${marksHtml(r.last_four)}
@@ -287,6 +296,16 @@ function vizato() {
 }
 
 /* ------------------------------------------------------------- veprimet */
+/* Pas nje check-in ose check-out lista rivizatohet e tera, dhe rreshti qe
+   ndryshoi humbiste ne te: syri nuk kishte ku ta kapte rezultatin e prekjes.
+   Nje ndriçim i shkurter e lidh veprimin me pasojen. */
+function ndriço(clientId) {
+  const rr = document.querySelector('.row[data-c="' + clientId + '"]');
+  if (!rr) return;
+  rr.classList.add('row--ndryshoi');
+  setTimeout(() => rr.classList.remove('row--ndryshoi'), 1400);
+}
+
 function pozicioni() {
   // GPS-i eshte ndihmese, jo kusht: nese nuk jepet, vizita regjistrohet njesoj.
   // maximumAge u ul nga 30s ne 10s kur check_in filloi te mbjelle edhe
@@ -365,6 +384,7 @@ async function checkIn(btn, clientId) {
       vizato();
     } else {
       await ngarko(plani.id);
+      ndriço(clientId);
     }
   } catch (e) {
     setBusy(btn, false, 'Check-in');
@@ -466,6 +486,7 @@ function sheetCheckOut(visitId, clientId) {
       } else {
         close();
         await ngarko(plani.id);
+        ndriço(clientId);
       }
     } catch (e) {
       setBusy(ruaj, false, 'Mbyll vizitën');

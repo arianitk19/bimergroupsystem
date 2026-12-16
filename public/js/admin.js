@@ -11,6 +11,7 @@ import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
          emriIDites, ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
 import { bejXlsx, shkarko } from './core/xlsx.js';
+import { zgjidhDaten, dataShqip } from './core/kalendar.js';
 
 const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
                   agjent:'Agjent', distributor:'Distributor' };
@@ -736,9 +737,11 @@ function viewRaportet() {
     </div>
     <div class="rng">
       <label class="field__label" for="nga">Nga</label>
-      <input id="nga" type="date" value="${iso(para7)}">
+      <input id="nga" type="hidden" value="${iso(para7)}">
+      <button class="dt" id="ngaBtn" type="button">${escapeHtml(dataShqip(iso(para7)))}</button>
       <label class="field__label" for="deri">Deri</label>
-      <input id="deri" type="date" value="${iso(sot)}">
+      <input id="deri" type="hidden" value="${iso(sot)}">
+      <button class="dt" id="deriBtn" type="button">${escapeHtml(dataShqip(iso(sot)))}</button>
       <button class="act" id="gjej" type="button">Shfaq</button>
     </div>
     <div class="shpejt">
@@ -760,10 +763,32 @@ function viewRaportet() {
     b.addEventListener('click', () => {
       const n = Number(b.dataset.d);
       const d = new Date(); const nga = new Date(); nga.setDate(d.getDate() - n);
-      el('#nga').value = iso(nga); el('#deri').value = iso(d);
+      vendosDaten('nga', iso(nga)); vendosDaten('deri', iso(d));
       raporti();
     }));
+
+  /* Kalendari i sistemit vjen ne gjuhen e telefonit — ne nje pajisje me
+     anglisht, "December 2026" brenda nje paneli krejt shqip. Prandaj datat
+     zgjidhen me kalendarin tone. */
+  for (const fushë of ['nga', 'deri']) {
+    el('#' + fushë + 'Btn').addEventListener('click', async () => {
+      const zgjedhur = await zgjidhDaten({
+        vlera: el('#' + fushë).value,
+        titull: fushë === 'nga' ? 'Nga data' : 'Deri më'
+      });
+      if (!zgjedhur) return;
+      vendosDaten(fushë, zgjedhur);
+      raporti();
+    });
+  }
   raporti();
+}
+
+/* Vlera dhe teksti i dukshem mbahen ne hap ne nje vend te vetem. */
+function vendosDaten(fushë, vlerë) {
+  const f = el('#' + fushë), b = el('#' + fushë + 'Btn');
+  if (f) f.value = vlerë;
+  if (b) b.textContent = dataShqip(vlerë);
 }
 
 async function raporti() {

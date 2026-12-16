@@ -916,3 +916,100 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
     }
   }
 }
+
+/* ---------------------------------------------- shenja "pa lokacion" ---
+   Ishte etikete me tekst, e perseritur ne 48 nga 52 rreshta: e thyente
+   rreshtin ne dy dhe ngjeshte butonin. Tani eshte nje unaze e vogel pas
+   emrit — e dukshme kur e kerkon, e heshtur kur nuk e kerkon. Numri i
+   plote rri ne krye, ku agjenti vepron mbi te. */
+.row__name .pik{
+  display:inline-block;width:7px;height:7px;margin-left:8px;
+  border:1.5px solid var(--open);border-radius:50%;
+  vertical-align:middle;background:none;padding:0;font-size:0;
+}
+
+/* ------------------------------------------------------ vizita e hapur -
+   Nje vije e holle ne buze e mban gjendjen te dukshme edhe kur syri
+   rreshket shpejt, pa shtuar asnje karte a hije. */
+.row--hapur{position:relative}
+.row--hapur::before{
+  content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;
+  border-radius:2px;background:var(--sky-ink);
+}
+
+/* --------------------------------------------- rreshti qe sapo ndryshoi -
+   Pas check-in ose check-out lista rivizatohet e tera dhe rreshti humbiste
+   ne te. Nje ndriçim i shkurter e lidh prekjen me pasojen e saj. */
+@media (prefers-reduced-motion:no-preference){
+  .row--ndryshoi{animation:rreshtiNdryshoi 1.2s ease-out}
+  @keyframes rreshtiNdryshoi{
+    0%{background:var(--sky-wash)}
+    70%{background:var(--sky-wash)}
+    100%{background:transparent}
+  }
+}
+
+/* ------------------------------------------------- ritmi ne telefon ----
+   Emri eshte gjeja qe lexohet ne ecje; meta rri nje shkalle me poshte. */
+@media (max-width:719px){
+  .row{padding:15px 0}
+  .row__name{font-size:16px;letter-spacing:-.005em}
+  .row__meta{margin-top:4px}
+  .row__nr{font-size:12px;color:var(--ink-mute)}
+}
+
+/* Statusi i bashkepunimit: rresht i veti, gjithmone ne te njejtin vend.
+   Brenda meta-se ai thyhej dhe perplasej me butonin e vizites. */
+.row__st{
+  display:block;margin-top:3px;font-size:12.5px;font-weight:500;
+  color:var(--ink-mute);line-height:1.35;
+}
+.row__st--x{color:var(--stopped)}
+
+/* =============================================================== kalendari
+   Shqip gjithmone, pavaresisht gjuhes se telefonit. Hapet si flete e
+   poshtme, prandaj trashegon levizjen, temen e erret dhe permasat e
+   prekjes nga pjesa tjeter e aplikacionit. */
+.dt{
+  width:100%;min-height:var(--tap);padding:0 14px;text-align:left;
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--paper);color:var(--ink);font:inherit;font-size:16px;
+  cursor:pointer;
+}
+.dt:hover{border-color:var(--ink-mute)}
+.dt:focus-visible{outline:none;border-color:var(--sky-ink);box-shadow:0 0 0 3px var(--sky-wash)}
+
+.kal__krye{display:flex;align-items:center;gap:8px;margin-top:14px}
+.kal__muaj{
+  flex:1;text-align:center;font-size:16px;font-weight:600;
+  letter-spacing:-.01em;text-transform:capitalize;
+}
+.kal__nav{
+  flex:none;width:var(--tap);height:var(--tap);border-radius:var(--r);
+  border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  font-size:20px;line-height:1;cursor:pointer;
+}
+.kal__nav:hover{background:var(--mist)}
+
+.kal__javë{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:12px;
+  font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--ink-mute);
+  text-align:center;
+}
+.kal__rrjetë{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:4px}
+.kal__bosh{display:block}
+.kal__ditë{
+  min-height:44px;border:0;border-radius:9px;background:none;
+  color:var(--ink);font:inherit;font-size:15px;cursor:pointer;
+  font-variant-numeric:tabular-nums;
+}
+.kal__ditë:hover{background:var(--mist)}
+.kal__ditë:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sky-ink)}
+/* Sot: nje unaze, jo nje bllok — qe te mos ngatërrohet me diten e zgjedhur. */
+.kal__ditë--sot{box-shadow:inset 0 0 0 1.5px var(--line)}
+.kal__ditë--zgjedhur{background:var(--sky-ink);color:var(--paper);font-weight:600}
+.kal__ditë--zgjedhur:hover{background:var(--sky-ink)}
+
+@media (hover:none){
+  .kal__ditë:active,.kal__nav:active{transform:scale(.94)}
+}
