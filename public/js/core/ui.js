@@ -67,6 +67,37 @@ const dy = (n) => String(n).padStart(2, '0');
 /** E hënë, e martë… për një Date (0 = e hënë). */
 export function ditaJavës(d) { return DITET[(d.getDay() + 6) % 7]; }
 
+/* Dita e planit ruhet ne baze si tekst pa theks — 'hane', 'merkure'.
+   DITET eshte varg me indeks 0–6, keshtu qe DITET['hane'] jep undefined dhe
+   emri i grupit binte gjithmone te "pa dite", edhe kur dita ishte e ditur.
+   Kjo e perkthen kodin ne emer te lexueshem. */
+const DITE_KOD = {
+  hane: 'E hënë', marte: 'E martë', merkure: 'E mërkurë', enjte: 'E enjte',
+  premte: 'E premte', shtune: 'E shtunë', diel: 'E diel', diele: 'E diel'
+};
+
+export function emriIDites(kodi) {
+  if (!kodi) return 'Pa ditë të caktuar';
+  const k = String(kodi).trim().toLowerCase();
+  return DITE_KOD[k] || String(kodi);
+}
+
+/* Rendi i vertete i javes. Renditja e bazes eshte alfabetike mbi tekstin,
+   keshtu qe 'enjte' dilte para 'hane' dhe agjenti e mërkurën shihte ne krye
+   planet e se enjtes. 1 = e hene. 98 = dite e panjohur, 99 = pa dite. */
+const DITE_RENDI = {
+  hane: 1, marte: 2, merkure: 3, enjte: 4, premte: 5, shtune: 6, diel: 7, diele: 7
+};
+
+export function rendiIDites(kodi) {
+  if (!kodi) return 99;
+  const r = DITE_RENDI[String(kodi).trim().toLowerCase()];
+  return r === undefined ? 98 : r;
+}
+
+/** Rendi i sotem: 1 = e hene ... 7 = e diel. */
+export function rendiISotem(d = new Date()) { return ((d.getDay() + 6) % 7) + 1; }
+
 /** 11 dhjetor 2026 */
 export function dataGjatë(d) { return d.getDate() + ' ' + MUAJT[d.getMonth()] + ' ' + d.getFullYear(); }
 

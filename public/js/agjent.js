@@ -5,7 +5,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         DITET, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora } from './core/ui.js';
+         emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora } from './core/ui.js';
 import { provoOseVendos, sa as saNeRadhe, degjo as degjoRadhen, derdh } from './core/radha.js';
 
 const PLANI_KEY = 'bimer.plani';
@@ -90,10 +90,21 @@ async function viewPlanPicker() {
   const { data, error } = await sb
     .from('route_plans')
     .select('id, original_title, workday, sheet_order, territories(name, regions(name))')
-    .order('workday', { ascending: true })
     .order('sheet_order', { ascending: true });
 
   if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+
+  // Dita e sotme e para, pastaj neser e keshtu me radhe; planet pa dite ne
+  // fund. Renditja e bazes eshte alfabetike mbi tekstin e dites, qe do te
+  // thoshte 'enjte' para 'hane' — pra te merkuren agjenti gjente ne krye
+  // planet e se enjtes. Agjenti hap aplikacionin per diten qe ka perpara.
+  const sot = rendiISotem();
+  const rradha = (p) => {
+    const r = rendiIDites(p.workday);
+    return r >= 98 ? 1000 + r : (r - sot + 7) % 7;
+  };
+  data.sort((x, y) => rradha(x) - rradha(y) || (x.sheet_order || 0) - (y.sheet_order || 0));
+
   if (!data.length) {
     out.innerHTML = `<p class="empty">Nuk ka asnjë plan të caktuar për ty.<br>
       Administratori duhet të të caktojë rajonin në panelin e përdoruesve.</p>`;
@@ -111,7 +122,9 @@ async function viewPlanPicker() {
     for (const p of lista) {
       if (p.workday !== dita) {
         dita = p.workday;
-        html += `<li class="plans__day">${escapeHtml(DITET[dita] || 'pa ditë')}</li>`;
+        const sotKjo = rendiIDites(dita) === sot;
+        html += `<li class="plans__day">${escapeHtml(emriIDites(dita))}${
+          sotKjo ? ' <span class="plans__sot">sot</span>' : ''}</li>`;
       }
       const terr = p.territories?.name || '';
       html += `<li><button type="button" data-id="${p.id}">

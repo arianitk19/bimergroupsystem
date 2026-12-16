@@ -9,7 +9,7 @@
 import { sb } from './core/sb.js';
 import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
+         emriIDites, ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
 import { bejXlsx, shkarko } from './core/xlsx.js';
 
 const PAMJET = [
@@ -369,14 +369,13 @@ async function planetETerrenit(terrId, emri) {
   if (imja !== seria) return;
   if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
 
-  const DITE = ['e hënë','e martë','e mërkurë','e enjte','e premte','e shtunë','e diel'];
   let html = `<button class="kthe" id="kthehu" type="button">← Të gjitha terrenet</button>
     <h2 class="nen">${escapeHtml(emri)}</h2><ul class="plans">`;
   let dita = null;
   for (const pl of (data || [])) {
     if (pl.workday !== dita) {
       dita = pl.workday;
-      html += `<li class="plans__day">${escapeHtml(DITE[dita] || 'pa ditë')}</li>`;
+      html += `<li class="plans__day">${escapeHtml(emriIDites(dita))}</li>`;
     }
     html += `<li><button type="button" data-p="${pl.id}">
         <span>${escapeHtml(pl.original_title)}</span></button></li>`;

@@ -7,7 +7,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         ditaJavës, dataPaVit } from './core/ui.js';
+         emriIDites, ditaJavës, dataPaVit } from './core/ui.js';
 import { renderAgjent } from './agjent.js';
 
 let view, profile, kerkimi = '', koha = null;
@@ -123,14 +123,13 @@ async function planetETerrenit(terrId, emri) {
 
   if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
 
-  const DITET = ['e hënë','e martë','e mërkurë','e enjte','e premte','e shtunë','e diel'];
   let html = `<button class="kthe" id="back" type="button">← Të gjitha terrenet</button>
     <h2 class="nen">${escapeHtml(emri)}</h2><ul class="plans">`;
   let dita = null;
   for (const p of (data || [])) {
     if (p.workday !== dita) {
       dita = p.workday;
-      html += `<li class="plans__day">${escapeHtml(DITET[dita] || 'pa ditë')}</li>`;
+      html += `<li class="plans__day">${escapeHtml(emriIDites(dita))}</li>`;
     }
     html += `<li><button type="button" data-p="${p.id}">
         <span>${escapeHtml(p.original_title)}</span></button></li>`;

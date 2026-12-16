@@ -780,3 +780,10 @@ a{color:var(--sky-ink)}
 .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .bar{max-width:100%}
+
+/* Shenja e dites se sotme ne listen e planeve. */
+.plans__sot{
+  margin-left:.5rem; padding:.1rem .4rem; border-radius:.25rem;
+  background:var(--ok-bg,#e8f1ea); color:var(--ok-fg,#2f6b45);
+  font-size:.7em; font-weight:600; letter-spacing:.02em; text-transform:none;
+}
