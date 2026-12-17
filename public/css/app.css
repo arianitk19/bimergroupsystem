@@ -1071,3 +1071,44 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   .peek__ikonë{transition:none}
   .field__peek:active{transform:none}
 }
+
+/* ========================================== kategorite e mbikeqyrjes ===
+   Gjashte kategori nuk hyjne ne 375px si nje shirit i vetem, prandaj
+   shiriti rreshkiste anash dhe tri prej tyre rrinin jashte ekranit:
+   administratorja nuk i shihte dot te gjitha, dhe pas rreshkitjes humbte
+   vendin. Ne telefon behen rrjete tre me dy — te gjashta ne nje veshtrim,
+   pa rreshkitje, me permasa qe i pershtaten gishtit. */
+@media (max-width:719px){
+  .tabs{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+    margin-top:14px;padding:0;background:none;border:0;border-radius:0;
+    overflow:visible;
+  }
+  /* Shenja rreshkitese i perket nje rreshti te vetem; ne rrjete gjendjen
+     e mban vete butoni i mbushur. */
+  .tabs__shenja{display:none}
+
+  .tabs button,
+  .tabs button:first-child{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    min-height:48px;padding:7px 8px;margin:0;
+    border:1px solid var(--line);border-radius:10px;
+    background:var(--paper);color:var(--ink-soft);
+    font-size:13.5px;line-height:1.2;white-space:normal;
+    transition:background .16s ease, color .16s ease, border-color .16s ease;
+  }
+  .tabs button[aria-selected="true"]{
+    background:var(--ink);border-color:var(--ink);color:var(--paper);
+    font-weight:600;box-shadow:none;
+  }
+  .tabs button[aria-selected="true"] .tabs__numer{color:var(--paper);opacity:.8}
+  .tabs__numer{font-size:12px;color:var(--ink-mute);font-variant-numeric:tabular-nums}
+}
+
+@media (max-width:719px) and (hover:none){
+  .tabs button:active{transform:scale(.97)}
+}
+@media (max-width:719px) and (prefers-reduced-motion:reduce){
+  .tabs button{transition:none}
+  .tabs button:active{transform:none}
+}
