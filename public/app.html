@@ -26,7 +26,13 @@
       </svg>
     </button>
   </header>
-  <main class="page"><div class="page__inner" id="view"></div></main>
+  <main class="page"><div class="page__inner" id="view">
+    <!-- Nje skelet qe nga HTML-ja: profili vjen nga rrjeti, dhe deri atehere
+         ekrani ishte krejt bosh — disa sekonda te zeza ne çdo hapje te ftohte,
+         çdo mengjes, per çdo agjent. Nese sesioni ka skaduar, ridrejtimi e
+         zevendeson gjithsesi. -->
+    <div class="skel" role="status" aria-label="Po hapet"><i></i><i></i><i></i></div>
+  </div></main>
 </div>
 
 <script src="/vendor/supabase.js"></script>

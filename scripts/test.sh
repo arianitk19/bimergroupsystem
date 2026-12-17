@@ -29,6 +29,19 @@ done
 echo "   sintaksa: ok"
 
 echo "── 2. Migrimet nga e para ───────────────────────────────────"
+# Baza duhet te jete e zbrazet. Pa kete, nje ekzekutim i dyte radhazi
+# deshtonte te migrimi i pare me "type already exists" dhe prova raportonte
+# nje deshtim te rreme — gje qe te meson ta shperfillesh raportin.
+# Pastrohet vetem nje baze lokale prove; kurre nje e larget.
+case "${PGHOST}" in
+  /*|localhost|127.0.0.1)
+    q -c "drop schema if exists public cascade; create schema public;
+          drop schema if exists app cascade;
+          drop schema if exists auth cascade;
+          drop schema if exists extensions cascade;" >/dev/null ;;
+  *)
+    echo "   (PGHOST nuk duket lokal — baza nuk pastrohet)" ;;
+esac
 q -f supabase/tests/00_shim_lokal.sql
 for m in supabase/migrations/*.sql; do
   q -f "$m" || { echo "   DËSHTOI: $m"; gab=1; break; }
@@ -41,12 +54,12 @@ q -f supabase/tests/00b_fiksaturat.sql
 psql -tc "select '   kliente: '||count(*)||', profile: '||(select count(*) from profiles) from clients;"
 
 echo "── 4. Testet ────────────────────────────────────────────────"
-for t in supabase/tests/0[123]*.sql; do
+for t in supabase/tests/0[1-9]*.sql; do
   echo "   $(basename "$t")"
   dalja=$(psql -q -f "$t" 2>&1)
   echo "$dalja" | grep -E "GABIM|ERROR" && gab=1 || true
   echo "$dalja" | grep -oE "^ [A-Z][0-9]?\)[^|]*" | sed 's/^/     /' || true
-  echo "$dalja" | grep -oE "NOTICE:  [A-Z][0-9]? ok:.*" | sed 's/NOTICE:  /     /' || true
+  echo "$dalja" | grep -oE "NOTICE:  [A-Z][0-9]?\)? ok:.*" | sed 's/NOTICE:  /     /' || true
 done
 
 echo "─────────────────────────────────────────────────────────────"
