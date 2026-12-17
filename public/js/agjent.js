@@ -726,11 +726,38 @@ async function sheetDetaje(clientId) {
   if (butoniLok) {
     /* Ruajtja e lokacionit: GPS-i merret ne çastin e shtypjes, pra duke
        qene te pika. Ky eshte burimi me i sakte qe ka sistemi. */
+    /* Mbishkrimi i nje lokacioni qe ekziston kerkon dy shtypje. Nje
+       koordinate e verifikuar nga administratorja humbet me nje prekje te
+       gabuar, dhe asgje nuk e kthen: nuk ruhet historik lokacionesh. */
+    let pret_konfirmim = false;
+    let koheKonfirmimi = null;
+
     butoniLok.addEventListener('click', async (ev) => {
       const b = ev.currentTarget;
-      const teksti = b.textContent;
       const kutia = wrap.querySelector('.det__loc');
       const shenim = wrap.querySelector('.det__locn');
+
+      const kaKoordinate = r.latitude != null && r.longitude != null;
+      if (kaKoordinate && !pret_konfirmim) {
+        pret_konfirmim = true;
+        b.textContent = 'Shtype sërish për ta zëvendësuar';
+        b.classList.add('act--konfirmo');
+        shenim.classList.remove('det__locn--keq');
+        shenim.textContent = 'Lokacioni i tanishëm do të humbasë.';
+        clearTimeout(koheKonfirmimi);
+        koheKonfirmimi = setTimeout(() => {
+          pret_konfirmim = false;
+          b.textContent = 'Përditëso lokacionin';
+          b.classList.remove('act--konfirmo');
+          shenim.textContent = 'Shtype vetëm nëse pika ka lëvizur.';
+        }, 5000);
+        return;
+      }
+      clearTimeout(koheKonfirmimi);
+      pret_konfirmim = false;
+      b.classList.remove('act--konfirmo');
+
+      const teksti = kaKoordinate ? 'Përditëso lokacionin' : 'Ruaje lokacionin e kësaj pike';
       /* Gabimi duhet te duket brenda fletes. Nje alert te paneli poshte saj
          nuk e sheh askush, sepse fleta e mbulon. */
       const thuaj = (msg) => { shenim.textContent = msg; shenim.classList.add('det__locn--keq'); };
@@ -755,16 +782,30 @@ async function sheetDetaje(clientId) {
         /* Fjalia premton harten, prandaj harta duhet te shfaqet vertet —
            pa e mbyllur e rihapur fleten. */
         r.latitude = poz.lat; r.longitude = poz.lng;
-        kutia.innerHTML = '';
-        const ok = document.createElement('span');
-        ok.className = 'det__locn';
-        ok.textContent = `Lokacioni u ruajt · saktësi ±${Math.round(poz.sakt || 0)} m`;
-        const harta = document.createElement('a');
-        harta.className = 'det__map';
-        harta.target = '_blank'; harta.rel = 'noopener';
+
+        /* Lista prapa fletes duhet ta dije. Pa kete, rreshti vazhdonte te
+           mbante shenjen "pa lokacion" dhe koka numrin e vjeter: agjenti e
+           ruante, e mbyllte fleten, shihte te njejten gje dhe mendonte se
+           nuk kishte ndodhur — pastaj e perseriste. */
+        vizato();
+
+        /* Butoni mbetet aty. Me pare kutia zbrazej dhe ai zhdukej, keshtu
+           qe nje ruajtje e bere nga vendi i gabuar — brenda dyqanit, para se
+           te dilte te dera — nuk korrigjohej dot pa mbyllur e rihapur. */
+        setBusy(b, false, 'Përditëso lokacionin');
+        shenim.classList.remove('det__locn--keq');
+        shenim.textContent =
+          `Lokacioni u ruajt · saktësi ±${Math.round(poz.sakt || 0)} m`;
+
+        let harta = wrap.querySelector('.det__map');
+        if (!harta) {
+          harta = document.createElement('a');
+          harta.className = 'det__map';
+          harta.target = '_blank'; harta.rel = 'noopener';
+          harta.textContent = 'Hap në hartë';
+          kutia.insertBefore(harta, kutia.firstChild);
+        }
         harta.href = `https://www.google.com/maps/search/?api=1&query=${poz.lat},${poz.lng}`;
-        harta.textContent = 'Hap në hartë';
-        kutia.append(harta, ok);
       } catch (e) {
         setBusy(b, false, teksti);
         thuaj(gabim(e));
