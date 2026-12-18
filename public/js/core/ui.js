@@ -109,3 +109,35 @@ export function dataShkurt(d) { return d.getDate() + ' ' + MUAJT_SHK[d.getMonth(
 
 /** 10:43 — gjithmonë 24-orësh, si në Kosovë. */
 export function ora(d) { return dy(d.getHours()) + ':' + dy(d.getMinutes()); }
+
+
+/* ===================================================================
+   Fleta e poshtme — nje zbatim i vetem per gjithe sistemin
+   ------------------------------------------------------------------
+   Rrinte brenda panelit te agjentit, dhe distributori kishte nje kopje
+   te vetën, te shkruar me dore. Dy kopje do te thote se çdo ndreqje e
+   njeres nuk e arrin kurre tjetren — dhe mbyllja e fletes eshte
+   pikerisht vendi ku nje gabim e kthen dritaren ne kurth pa dalje.
+   =================================================================== */
+export function fletë(html) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet';
+  wrap.innerHTML = `<div class="sheet__veil" data-x></div>
+    <div class="sheet__box" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(wrap);
+  /* Zhdukja e menjehershme e nje dritareje te le pershtypjen se diçka
+     shkoi keq. Mbyllet duke rreshqitur poshte, siç u hap duke ardhur lart.
+     Afati e heq nga faqja edhe nese animacioni nuk niset fare. */
+  let mbyllet = false;
+  const close = () => {
+    if (mbyllet) return;
+    mbyllet = true;
+    document.removeEventListener('keydown', esc);
+    wrap.classList.add('sheet--mbyllet');
+    setTimeout(() => wrap.remove(), 260);
+  };
+  function esc(e) { if (e.key === 'Escape') close(); }
+  wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
+  document.addEventListener('keydown', esc);
+  return wrap;
+}

@@ -5,7 +5,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora } from './core/ui.js';
+         emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora, fletë} from './core/ui.js';
 import { provoOseVendos, sa as saNeRadhe, degjo as degjoRadhen, derdh } from './core/radha.js';
 
 const PLANI_KEY = 'bimer.plani';
@@ -917,29 +917,6 @@ async function sheetDetaje(clientId) {
       : '<p class="det__none">Ende pa komente.</p>';
 }
 
-/* Fleta bazë: veli, mbyllja me Escape dhe me prekje jashtë. */
-function fletë(html) {
-  const wrap = document.createElement('div');
-  wrap.className = 'sheet';
-  wrap.innerHTML = `<div class="sheet__veil" data-x></div>
-    <div class="sheet__box" role="dialog" aria-modal="true">${html}</div>`;
-  document.body.appendChild(wrap);
-  /* Zhdukja e menjehershme e nje dritareje te le pershtypjen se diçka
-     shkoi keq. Mbyllet duke rreshqitur poshte, siç u hap duke ardhur lart.
-     Afati e heq nga faqja edhe nese animacioni nuk niset fare. */
-  let mbyllet = false;
-  const close = () => {
-    if (mbyllet) return;
-    mbyllet = true;
-    document.removeEventListener('keydown', esc);
-    wrap.classList.add('sheet--mbyllet');
-    setTimeout(() => wrap.remove(), 260);
-  };
-  function esc(e) { if (e.key === 'Escape') close(); }
-  wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
-  document.addEventListener('keydown', esc);
-  return wrap;
-}
 
 /* ------------------------------------------------------------- hyrja */
 /**

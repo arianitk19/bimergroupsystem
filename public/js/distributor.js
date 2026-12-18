@@ -6,7 +6,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         ditaJavës, dataPaVit, dataShkurt, ora } from './core/ui.js';
+         ditaJavës, dataPaVit, dataShkurt, ora, fletë} from './core/ui.js';
 
 const PAMJET = [
   { id: 'reja',     etiketa: 'Të reja',  status: 'ne_pritje' },
@@ -150,10 +150,10 @@ async function vendos(btn, orderId, status, emri) {
 }
 
 function sheetArsyeja(orderId, emri) {
-  const wrap = document.createElement('div');
-  wrap.className = 'sheet';
-  wrap.innerHTML = `<div class="sheet__veil" data-x></div>
-    <div class="sheet__box" role="dialog" aria-modal="true">
+  /* Me pare kjo flete ndertohej dhe mbyllej me kod te vetin, kopje e asaj
+     te agjentit. Dy kopje do te thone se çdo ndreqje e njeres nuk e arrin
+     kurre tjetren. Tani te dyja vijne nga i njejti vend. */
+  const wrap = fletë(`
       <div class="sheet__h">Nuk u dorëzua</div>
       <div class="sheet__sub">${escapeHtml(emri || '')}</div>
       <div class="alert" id="sAl" role="alert" hidden></div>
@@ -164,19 +164,15 @@ function sheetArsyeja(orderId, emri) {
       <div class="sheet__btns">
         <button class="btn btn--ghost2" data-x type="button">Anulo</button>
         <button class="btn" id="ruaj" type="button">Ruaj</button>
-      </div>
-    </div>`;
-  document.body.appendChild(wrap);
+      </div>`);
 
-  const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
-  function esc(e) { if (e.key === 'Escape') close(); }
-  wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
-  document.addEventListener('keydown', esc);
-
+  const close = () => wrap.querySelector('.sheet__veil').click();
   const sAl = wrap.querySelector('#sAl');
   const ta = wrap.querySelector('#ars');
   const ruaj = wrap.querySelector('#ruaj');
-  ta.focus();
+  /* Arsyeja eshte e detyrueshme, pra fokusi ka vend ketu — por pret sa te
+     mbarroje hyrja e fletes, qe tastiera te mos luftoje me animacionin. */
+  setTimeout(() => ta.focus(), 320);
 
   ruaj.addEventListener('click', async () => {
     hideAlert(sAl);
@@ -187,6 +183,11 @@ function sheetArsyeja(orderId, emri) {
       const { error } = await sb.rpc('set_order_status',
         { p_order_id: orderId, p_status: 'e_paderguar', p_reason: v });
       if (error) throw error;
+      /* Thote se u ruajt para se te mbyllet: pa kete shenje distributori
+         mbetet duke u pyetur nese shtypja u regjistrua. */
+      setBusy(ruaj, false, 'U ruajt');
+      ruaj.classList.add('btn--kryer');
+      await new Promise(res => setTimeout(res, 420));
       close();
       await ngarko();
     } catch (e) {
