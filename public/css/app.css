@@ -196,7 +196,11 @@ a{color:var(--sky-ink)}
 
 /* =============================================== PANELI I AGJENTIT */
 .bar{
-  position:sticky;top:var(--top-h);z-index:15;background:var(--paper);
+  /* --top-h e vendos app.js duke matur vete koken. Vlera rezerve nuk eshte
+     zbukurim: pa te, nje variabel qe mungon e kthen top-in ne 'auto' dhe
+     ngjitja vdes ne heshtje — pa asnje shenje se diçka nuk punon. Me te,
+     me e keqja qe ndodh eshte nje shirit i ngjitur pak me lart. */
+  position:sticky;top:var(--top-h, 0px);z-index:15;background:var(--paper);
   border-bottom:1px solid var(--line);
   /* Shiriti shkon buze me buze, qe te mos duket si karte e varur ne faqe. */
   margin:calc(var(--pad) * -1) calc(var(--pad) * -1) 0;
@@ -811,7 +815,9 @@ a{color:var(--sky-ink)}
    pika, kthimi lart vetem per te nderruar kategorine eshte punë e kotë.
    left:0 e mban te palevizur edhe kur faqja rreshqet anash. */
 @media (min-width:720px){
-  .bar{position:sticky;top:0;left:0;z-index:20;background:var(--paper)}
+  /* top:0 e vendoste shiritin pikerisht aty ku rri koka e ngjitur, dhe te dy
+     mbuloheshin me njeri-tjetrin. Ngjitet nen te, si ne telefon. */
+  .bar{position:sticky;top:var(--top-h, 0px);left:0;z-index:15;background:var(--paper)}
 }
 
 /* Kategorite nuk e shtyjne kurre faqen anash: rreshqasin brenda vetes.

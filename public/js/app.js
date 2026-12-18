@@ -15,6 +15,34 @@ const HASH = {
 };
 registerSW();
 lidhTemen();
+matKoken();
+
+/* ===================================================================
+   Lartësia e kokës matet nga vetë koka
+   ------------------------------------------------------------------
+   Shiriti i planit ngjitet nën kokën e ngjitur, pra i duhet të dijë sa
+   e lartë është ajo. Deri tani ajo lartësi ishte një numër i shkruar me
+   dorë në CSS — dhe dy herë radhazi ai numër humbi pa e vënë re askush.
+   Kur mungon, top-i bëhet "auto" dhe ngjitja vdes në heshtje: shiriti
+   thjesht ikën me faqen, dhe asgjë nuk duket si gabim.
+
+   Tani numri vjen nga elementi vetë, pra nuk ka si të dalë nga rendi —
+   as kur ndërron logoja, as kur rrotullohet telefoni, as kur shkronjat
+   ngarkohen vonë dhe koka rritet me një piksel.
+   =================================================================== */
+function matKoken() {
+  const koka = document.querySelector('.top');
+  if (!koka) return;
+  const mat = () => document.documentElement.style.setProperty(
+    '--top-h', Math.round(koka.getBoundingClientRect().height) + 'px');
+  mat();
+  if (window.ResizeObserver) new window.ResizeObserver(mat).observe(koka);
+  else window.addEventListener('resize', mat);
+  /* Logoja dhe shkronjat mund të vijnë pas këtij çasti dhe ta rrisin kokën. */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(mat).catch(() => {});
+  const logo = koka.querySelector('img');
+  if (logo && !logo.complete) logo.addEventListener('load', mat, { once: true });
+}
 
 const ROLE_SQ = {
   agjent: 'Agjent', menaxher: 'Menaxher',
