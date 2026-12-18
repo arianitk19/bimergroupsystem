@@ -205,8 +205,18 @@ a{color:var(--sky-ink)}
 .bar__row{display:flex;align-items:baseline;gap:10px}
 .bar__plan{font-size:16px;font-weight:600;letter-spacing:-.01em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar__swap{margin-left:auto;flex:none;font-size:14px;color:var(--sky-ink);
-  background:none;border:0;padding:4px 0;cursor:pointer}
+/* Ishte tekst i nenvizuar me ngjyre; duket si lidhje, jo si veprim. Nje
+   buton i vertete thote se preket, dhe fiton nje siperfaqe qe kapet. */
+.bar__swap{
+  margin-left:auto;flex:none;min-height:32px;padding:0 13px;
+  border:1px solid var(--line);border-radius:8px;
+  background:var(--paper);color:var(--ink-soft);
+  font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,
+             color .16s ease,transform .12s ease;
+}
+.bar__swap:hover{border-color:var(--ink-mute);color:var(--ink);background:var(--mist)}
+.bar__swap:active{transform:scale(.97)}
 .bar__meta{margin-top:3px;font-size:13px;color:var(--ink-mute)}
 .bar__bar{margin-top:10px;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
 /* Numri rri ne fund te shiritit qe e thote: nje shirit 12% i mbushur nuk
@@ -498,7 +508,9 @@ a{color:var(--sky-ink)}
 .tbl tbody tr:last-child td{border-bottom:0}
 
 @media print{
-  .top,.bar,.eks,.rng,.shpejt,.alert{display:none !important}
+  /* Skedat dhe kategorite jane kontrolle lundrimi: ne leter nuk kane
+     ç'te bejne, dhe titulli i tabeles e thote tashme cila pamje eshte. */
+  .top,.bar,.eks,.rng,.shpejt,.alert,.seg,.tabs,.netbar{display:none !important}
   .page{padding:0}
   .page__inner{max-width:none}
   .tbl{font-size:11pt;white-space:normal}
@@ -1106,3 +1118,75 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 [data-tema="erret"] .top__tema .tema--diell{opacity:1;transform:rotate(0)     scale(1)}
 [data-tema="erret"] .top__tema .tema--hene {opacity:0;transform:rotate(70deg) scale(.6)}
 @media (prefers-reduced-motion:reduce){.top__tema svg{transition:opacity .01s linear}}
+
+/* ===================================================================
+   Renditja: dalja gjithmone ne dore
+   ------------------------------------------------------------------
+   Anulo dhe Ruaj rrinin nen 49 rreshta. Kush hynte ne renditje pa
+   dashur duhej te rreshqiste gjithe listen per te dale. Tani shiriti
+   qendron ne fund te ekranit, mbi listen qe levize.
+   =================================================================== */
+.rend__fund{
+  position:sticky;bottom:0;z-index:5;display:flex;gap:10px;
+  margin:18px calc(var(--pad) * -1) 0;
+  padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));
+  background:var(--paper);border-top:1px solid var(--line);
+}
+.rend__fund .btn{flex:1;margin:0}
+
+/* ------------------------------------------ gjeresia e butonit te vizites -
+   Butonat rrinin te ngushte dhe me gjeresi te ndryshme sipas fjales qe
+   mbanin: "Check-in" me i shkurter se "Check-out", pra kolona djathtas
+   dridhej nga rreshti ne rresht dhe mes tyre e buzes mbetej hapesire e
+   zbrazet. Nje gjeresi e vetme minimale i rreshton, e zgjeron siperfaqen
+   qe kapet me gisht dhe e mbush ate hapesire. */
+.row__side{flex:none}
+.row__side .act{min-width:116px;justify-content:center}
+@media (max-width:719px){
+  .row__side .act{min-width:124px;min-height:42px}
+}
+
+/* --------------------------------------- nen-skedat e raporteve si butona -
+   Tri pilula te vogla ne nje rresht jane gjuhe aplikacioni telefoni dhe
+   preken keq. Si butona, me siperfaqe te vertete, dhe njesoj si kategorite
+   e mbikeqyrjes — nderfaqja flet nje gjuhe te vetme. */
+.seg--raport{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;margin-top:14px;
+}
+.seg--raport button{
+  min-height:48px;padding:0 10px;border-radius:10px;
+  font-size:13px;line-height:1.25;white-space:normal;
+  transition:background .18s ease,color .18s ease,
+             border-color .18s ease,transform .12s ease;
+}
+.seg--raport button:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){
+  .seg--raport button,.bar__swap{transition:none}
+  .seg--raport button:active,.bar__swap:active{transform:none}
+}
+
+/* ------------------------------------------------ fleta qe mbyllet bute -
+   Hapej duke rreshqitur lart, por zhdukej menjehere. Nje dritare qe
+   zhduket pa levizur te le pershtypjen se diçka shkoi keq. */
+.sheet--mbyllet .sheet__box{animation:fletaPoshte .24s ease forwards}
+.sheet--mbyllet .sheet__veil{animation:velloFiket .24s ease forwards}
+@keyframes fletaPoshte{to{transform:translateY(102%)}}
+@keyframes velloFiket{to{opacity:0}}
+
+/* Fusha qe shfaqet kur pergjigjja eshte "Po": rritet, jo kercen. */
+.zbulo{
+  max-height:0;opacity:0;overflow:hidden;
+  transition:max-height .3s cubic-bezier(.22,.8,.3,1),opacity .22s ease;
+}
+.zbulo--hap{max-height:460px;opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  .sheet--mbyllet .sheet__box,.sheet--mbyllet .sheet__veil{animation-duration:.01s}
+  .zbulo{transition:opacity .01s linear}
+}
+
+/* Shenja qe puna u ruajt, para se fleta te mbyllet. Ngjyra vjen nga tema,
+   pra kthehet vetvetiu: e gjelber e erret mbi letren e bardhe, e çelet mbi
+   te erreten — dhe teksti ndjek rregullin e pergjithshem te butonave. */
+.btn--kryer{background:var(--done);border-color:var(--done)}

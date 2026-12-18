@@ -178,14 +178,21 @@ async function viewDita(planId) {
       </div>
       <div class="bar__acts">
         <button class="chip" id="shto" type="button">${ICON.plus} Shto pikë</button>
-        <button class="chip" id="rendit" type="button">${ICON.sort} Rendit</button>
+        <button class="chip" id="rendit" type="button" aria-pressed="false">${ICON.sort} Rendit</button>
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
     <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
 
   el('#shto').addEventListener('click', sheetShtoPike);
-  el('#rendit').addEventListener('click', hapRenditjen);
+  /* Butoni duket i ndezur kur renditja eshte e hapur, pra kushdo e shtyp
+     perseri per te dale. Me pare ajo shtypje e rihapte renditjen nga e
+     para dhe asgje nuk ndryshonte ne ekran: dalja e vetme ishte "Anulo",
+     e varrosur nen 49 rreshta. Tani eshte çeles i vertete. */
+  el('#rendit').addEventListener('click', () => {
+    if (el('#rendit').classList.contains('chip--on')) mbyllRenditjen();
+    else hapRenditjen();
+  });
 
   el('#swap').addEventListener('click', () => {
     if (onBack) { onBack(); return; }
@@ -434,7 +441,7 @@ function sheetCheckOut(visitId, clientId) {
         </div>
       </div>
 
-      <div id="porosiBox" hidden>
+      <div id="porosiBox" class="zbulo">
         <div class="field">
           <label class="field__label" for="ord">Porosia</label>
           <textarea id="ord" placeholder="p.sh. 10 arka Serenata Triplo"></textarea>
@@ -459,9 +466,12 @@ function sheetCheckOut(visitId, clientId) {
   const pJo = wrap.querySelector('#pJo'), pPo = wrap.querySelector('#pPo');
   const box = wrap.querySelector('#porosiBox');
   pJo.addEventListener('click', () => { porosi = false; pJo.setAttribute('aria-pressed','true');
-    pPo.setAttribute('aria-pressed','false'); box.hidden = true; });
+    pPo.setAttribute('aria-pressed','false'); box.classList.remove('zbulo--hap'); });
   pPo.addEventListener('click', () => { porosi = true; pPo.setAttribute('aria-pressed','true');
-    pJo.setAttribute('aria-pressed','false'); box.hidden = false; wrap.querySelector('#ord').focus(); });
+    pJo.setAttribute('aria-pressed','false'); box.classList.add('zbulo--hap');
+    /* Fokusi pret sa te hapet: perndryshe telefoni rreshqet te nje fushe
+       qe ende ka lartesi zero dhe faqja hidhet. */
+    setTimeout(() => wrap.querySelector('#ord').focus(), 300); });
 
   const uN = wrap.querySelector('#uN'), uU = wrap.querySelector('#uU');
   uN.addEventListener('click', () => { urgjenca='normale'; uN.setAttribute('aria-pressed','true'); uU.setAttribute('aria-pressed','false'); });
@@ -494,6 +504,14 @@ function sheetCheckOut(visitId, clientId) {
         p_lat: lat ?? null, p_lng: lng ?? null,
         p_at: new Date().toISOString()
       });
+      /* Fleta zhdukej ne çastin e shtypjes dhe agjentja nuk merrte asnje
+         shenje se puna u ruajt — ne nje dyqan me zhurme, pa dridhje e pa
+         tingull, ajo mbetej duke u pyetur nese duhej ta shtypte serish.
+         Butoni e thote vete, pastaj fleta ikën. */
+      setBusy(ruaj, false, 'U ruajt');
+      ruaj.classList.add('btn--kryer');
+      await new Promise(res => setTimeout(res, 420));
+
       if (r.offline) {
         /* Mbyllja ruhet per me vone; lista vazhdon sikur vizita te kete mbaruar. */
         const rr = rreshtat.find(x => x.open_visit_id === visitId);
@@ -513,7 +531,10 @@ function sheetCheckOut(visitId, clientId) {
     }
   });
 
-  wrap.querySelector('#cmt').focus();
+  /* Me pare fokusi shkonte vete te komenti, pra tastiera hapej ne çastin qe
+     hapej fleta — mbi vete butonin "Mbyll vizitën", ne nje flete qe ende po
+     rreshqiste. Komenti nuk eshte i detyrueshem dhe veprimi kryesor eshte
+     mbyllja e vizites: tastiera vjen kur agjentja e prek fushen. */
 }
 
 
@@ -522,6 +543,7 @@ function hapRenditjen() {
   const out = el('#out');
   const q = el('#q'); if (q) { q.value = ''; filtri = ''; }
   el('#rendit').classList.add('chip--on');
+  el('#rendit').setAttribute('aria-pressed', 'true');
   el('#shto').disabled = true;
 
   const rend = rreshtat.slice();
@@ -536,11 +558,11 @@ function hapRenditjen() {
               aria-label="Zhvendos ${escapeHtml(r.name || '')}">${ICON.grip}</span>
       </li>`).join('') +
     `</ul>
-     <div class="sheet__btns" style="margin-top:20px">
+     <div class="alert" id="rAl" role="alert" hidden></div>
+     <div class="rend__fund">
        <button class="btn btn--ghost2" id="rAnulo" type="button">Anulo</button>
        <button class="btn" id="rRuaj" type="button">Ruaj renditjen</button>
-     </div>
-     <div class="alert" id="rAl" role="alert" hidden></div>`;
+     </div>`;
 
   terhiq(el('#rl'));
   el('#rAnulo').addEventListener('click', mbyllRenditjen);
@@ -549,6 +571,7 @@ function hapRenditjen() {
 
 function mbyllRenditjen() {
   el('#rendit').classList.remove('chip--on');
+  el('#rendit').setAttribute('aria-pressed', 'false');
   el('#shto').disabled = false;
   vizato();
 }
@@ -901,7 +924,17 @@ function fletë(html) {
   wrap.innerHTML = `<div class="sheet__veil" data-x></div>
     <div class="sheet__box" role="dialog" aria-modal="true">${html}</div>`;
   document.body.appendChild(wrap);
-  const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
+  /* Zhdukja e menjehershme e nje dritareje te le pershtypjen se diçka
+     shkoi keq. Mbyllet duke rreshqitur poshte, siç u hap duke ardhur lart.
+     Afati e heq nga faqja edhe nese animacioni nuk niset fare. */
+  let mbyllet = false;
+  const close = () => {
+    if (mbyllet) return;
+    mbyllet = true;
+    document.removeEventListener('keydown', esc);
+    wrap.classList.add('sheet--mbyllet');
+    setTimeout(() => wrap.remove(), 260);
+  };
   function esc(e) { if (e.key === 'Escape') close(); }
   wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
   document.addEventListener('keydown', esc);

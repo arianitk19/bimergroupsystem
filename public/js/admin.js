@@ -11,6 +11,7 @@ import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
          emriIDites, ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
 import { bejXlsx, shkarko } from './core/xlsx.js';
+import { pdfTabele } from './core/pdf.js';
 import { zgjidhDaten, dataShqip } from './core/kalendar.js';
 
 const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
@@ -819,7 +820,7 @@ async function raporti() {
   rez.innerHTML = `
     <div class="eks">
       <button class="act" id="xls" type="button">Shkarko Excel</button>
-      <button class="act act--quiet" id="pdf" type="button">Printo / PDF</button>
+      <button class="act act--quiet" id="pdf" type="button">Shkarko PDF</button>
       <span class="eks__n">${rreshtat.length} rreshta</span>
     </div>
     <div class="tbl-wrap"><table class="tbl">
@@ -834,7 +835,20 @@ async function raporti() {
     shkarko(bejXlsx(def.krye, rreshtat, def.etiketa),
             `bimer-${llojiRaportit}-${nga}-${deri}.xlsx`);
   });
-  el('#pdf').addEventListener('click', () => window.print());
+  /* Me pare kjo therriste window.print(). Shfletuesi i vinte vete koka-kembet
+     e tij ne flete: adresen e plote te faqes poshte majtas dhe "Page 1 of 2"
+     poshte djathtas. Ato nuk hiqen dot me CSS — jane te shfletuesit, jo te
+     faqes. Tani fleten e shkruan vete aplikacioni, me "Faqja 1/2" ne shqip. */
+  el('#pdf').addEventListener('click', () => {
+    shkarko(pdfTabele({
+      titull: def.etiketa,
+      nentitull: dataGjatë(new Date(nga + 'T00:00:00')) + ' \u2013 '
+               + dataGjatë(new Date(deri + 'T00:00:00')),
+      krye: def.krye,
+      rreshtat,
+      ngaNumri: def.numra
+    }), `bimer-${llojiRaportit}-${nga}-${deri}.pdf`);
+  });
 }
 
 /* ---------------------------------------------------------- cilesia */
