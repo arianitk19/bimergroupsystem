@@ -695,14 +695,19 @@ async function sheetDetaje(clientId) {
     ['Adresa', r.address_text || '—'],
     ['Lloji', r.type_label || r.type_code || '—'],
     ['Bashkëpunimi', statusLabel(r.cooperation_status) || 'bashkëpunuese'],
-    ['Nr. në Excel', r.original_nr ?? 'e shtuar nga terreni']
+    ['Nr. në Excel', r.original_nr ?? 'e shtuar nga terreni'],
+    /* Statusi dhe koha e lokacionit. Pa to, nje koordinate e vjetur nga
+       nje check-in i muajit te kaluar duket njesoj si nje e ruajtur sot
+       duke qendruar te dera — dhe agjenti nuk ka si ta dije cilen po sheh. */
+    ['Lokacioni', '…', 'dLok']
   ];
 
   const wrap = fletë(`
     <div class="sheet__h">${escapeHtml(r.name || '(pa emër)')}</div>
     <div class="det__kv">
-      ${rreshtaKv.map(([k, v]) =>
-        `<span class="det__k">${escapeHtml(k)}</span><span class="det__v">${escapeHtml(String(v))}</span>`).join('')}
+      ${rreshtaKv.map(([k, v, id]) =>
+        `<span class="det__k">${escapeHtml(k)}</span><span class="det__v"${
+          id ? ` id="${id}"` : ''}>${escapeHtml(String(v))}</span>`).join('')}
     </div>
     ${koordinata ? `<a class="det__map" target="_blank" rel="noopener"
         href="https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}">Hap në hartë</a>` : ''}
@@ -833,6 +838,30 @@ async function sheetDetaje(clientId) {
           <div class="det__when">${escapeHtml(kur)}${min ? ' · ' + escapeHtml(min) : ''}</div></li>`;
       }).join('') + '</ul>'
     : '<p class="det__none">Kjo pikë nuk ka vizita të regjistruara.</p>';
+
+  /* Detaji i lokacionit merret vetem kur hapet fleta, jo ne listen e dites:
+     ajo pyetje ekzekutohet per 45 rreshta njeheresh dhe nuk duhet renduar
+     per nje te dhene qe shihet vetem kur klienti hapet. */
+  (async () => {
+    const vlera = wrap.querySelector('#dLok');
+    if (!vlera) return;
+    const { data: lok, error: eLok } = await sb
+      .from('client_locations')
+      .select('latitude, longitude, location_status, verified_at, updated_at')
+      .eq('client_id', clientId)
+      .maybeSingle();
+
+    if (eLok) { vlera.textContent = 'nuk u lexua'; return; }
+    if (!lok || lok.latitude == null || lok.longitude == null) {
+      vlera.textContent = 'nuk është ruajtur ende';
+      return;
+    }
+    const kur = lok.verified_at || lok.updated_at;
+    const status = lok.location_status === 'verifikuar' ? 'i verifikuar' : 'i paverifikuar';
+    vlera.textContent = kur
+      ? `${status} · ${dataShkurt(new Date(kur))}`
+      : status;
+  })();
 
   // visit_comments e mban vete client_id, prandaj filtri shkon drejtperdrejt:
   // nuk ka nevoje per bashkim me visits dhe perputhet me politiken e RLS-se.
