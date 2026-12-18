@@ -209,6 +209,14 @@ a{color:var(--sky-ink)}
   background:none;border:0;padding:4px 0;cursor:pointer}
 .bar__meta{margin-top:3px;font-size:13px;color:var(--ink-mute)}
 .bar__bar{margin-top:10px;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+/* Numri rri ne fund te shiritit qe e thote: nje shirit 12% i mbushur nuk
+   lexohet dot si "2 nga 52", dhe ajo fraze, e ngjitur pas dates me nje
+   vize, e thyente rreshtin ne dy. Bashke, lexohen me nje veshtrim. */
+.bar__prg{display:flex;align-items:center;gap:10px;margin-top:10px}
+.bar__prg .bar__bar{flex:1;margin-top:0}
+.bar__num{flex:none;font-size:12.5px;font-weight:600;
+  font-variant-numeric:tabular-nums;color:var(--ink-mute)}
+.bar__nen{margin-top:6px;font-size:12.5px;color:var(--ink-mute)}
 .bar__fill{height:100%;background:var(--done);transition:width .25s}
 
 .srch{position:relative;margin-top:11px}
@@ -952,7 +960,10 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 /* ------------------------------------------------- ritmi ne telefon ----
    Emri eshte gjeja qe lexohet ne ecje; meta rri nje shkalle me poshte. */
 @media (max-width:719px){
-  .row{padding:15px 0}
+  /* Shkurtesa "padding" fshin edhe anet, dhe me to edhe mbushjen anesore
+     te rreshtit te hapur — butoni Check-out dilte jashte ekranit djathtas,
+     pikerisht te rreshti ku agjenti po punon. Vetem lart e poshte. */
+  .row{padding-top:15px;padding-bottom:15px}
   .row__name{font-size:16px;letter-spacing:-.005em}
   .row__meta{margin-top:4px}
   .row__nr{font-size:12px;color:var(--ink-mute)}

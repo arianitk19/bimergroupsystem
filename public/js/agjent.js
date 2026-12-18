@@ -166,7 +166,11 @@ async function viewDita(planId) {
         <button class="bar__swap" id="swap" type="button">${onBack ? 'Kthehu' : 'Ndrysho'}</button>
       </div>
       <div class="bar__meta" id="pMeta">${escapeHtml(sot())}</div>
-      <div class="bar__bar"><span class="bar__fill" id="pFill" style="width:0"></span></div>
+      <div class="bar__prg">
+        <div class="bar__bar"><span class="bar__fill" id="pFill" style="width:0"></span></div>
+        <span class="bar__num" id="pNum" aria-label="pika të vizituara sot">0/0</span>
+      </div>
+      <div class="bar__nen" id="pLok" hidden></div>
       <div class="srch">
         <input id="q" type="search" placeholder="Kërko pikën…" autocomplete="off"
                autocapitalize="none" spellcheck="false">
@@ -232,13 +236,17 @@ function vizato() {
 
   const bere = rreshtat.filter(r => r.done_today).length;
   el('#pFill').style.width = rreshtat.length ? (bere / rreshtat.length * 100) + '%' : '0';
-  el('#pMeta').dataset.n = bere;
+  el('#pNum').textContent = bere + '/' + rreshtat.length;
 
-  const meta = el('#pMeta');
-  const bazë = meta.textContent.split(' — ')[0];
+  /* Me pare numrat shkruheshin brenda te njejtit tekst me terrenin dhe
+     daten, dhe teksti rilexohej nga ekrani e ndahej te viza per te marre
+     pjesen e pare. Ajo ndarje e hidhte daten qe ne rivizatimin e pare:
+     koka nuk e tregonte me kurre se per cilen dite ishte plani. Tani çdo
+     pjese ka vendin e vet dhe asgje nuk rilexohet nga ekrani. */
   const paLokN = rreshtat.filter(r => r.latitude == null || r.longitude == null).length;
-  meta.textContent = bazë + ' — ' + bere + ' nga ' + rreshtat.length + ' të vizituara'
-    + (paLokN ? ' · ' + paLokN + ' pa lokacion' : '');
+  const lok = el('#pLok');
+  lok.textContent = paLokN === 1 ? '1 pikë pa lokacion' : paLokN + ' pika pa lokacion';
+  lok.hidden = !paLokN;
 
   if (!lista.length) {
     out.innerHTML = `<p class="empty">${f ? 'Asnjë pikë nuk përputhet.' : 'Ky plan nuk ka pika.'}</p>`;
@@ -249,7 +257,10 @@ function vizato() {
   for (const r of lista) {
     const klasa = r.open_visit_id ? ' row--hapur' : (r.done_today ? ' row--bere' : '');
     const st = statusLabel(r.cooperation_status);
-    const bazë = [r.address_text, r.type_code].filter(Boolean).map(escapeHtml).join(' · ');
+    /* Hapesire e palidhur pas pikezes: perndryshe nje adrese e gjate e le
+       pikezen te vetme ne fund te rreshtit dhe e shpie kodin e llojit poshte. */
+    const bazë = [r.address_text, r.type_code].filter(Boolean).map(escapeHtml)
+      .join(' \u00b7\u00a0');
     /* Statusi dilte brenda rreshtit te meta-se, i kuq dhe i trashe. Nje
        fraze si "bashkepunim i nderprere" e thyente rreshtin ne dy dhe
        ngjeshej pas butonit. Tani ze rreshtin e vet: nuk perplaset kurre,
