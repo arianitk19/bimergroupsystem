@@ -31,14 +31,6 @@
   --off:#b9b9b1;     /* butoni i fikur */
   --note:#fbf0ee;    /* arsyeja e porosise */
 
-  /* Lartesia e shiritit te siperm, qe koka e planit te ngjitet pikerisht
-     nen te. Pa kete, `top: var(--top-h)` ishte i pavlefshem dhe binte ne
-     `auto` — dhe nje element sticky pa prag nuk ngjitet kurre. Prandaj
-     koka e listes se dites ikte me rreshtimin: agjenti humbte planin,
-     kerkimin dhe butonat sapo kalonte pak rreshta.
-     10px + logoja 26px + 10px + vija 1px, plus zona e sigurt ne iPhone. */
-  --top-h: calc(max(10px, env(safe-area-inset-top)) + 37px);
-
   --r:10px;
   --tap:48px;           /* lartesia minimale e nje elementi qe preket */
   --pad:20px;
@@ -805,12 +797,7 @@ a{color:var(--sky-ink)}
    dhe atehere edhe shiriti i ngjitur levizte bashke me te. */
 .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-/* Me pare ketu ishte `.bar{max-width:100%}`, e shtuar kur shiriti i skedave
-   e levizte faqen anash. Por koka e planit del 20px jashte çdo ane me margjina
-   negative, qe te shkoje buze me buze; `max-width:100%` e kthente ne gjeresine
-   e brendshme dhe e linte nje rrip te zbuluar ne te djathte, ku dukeshin copeza
-   te rreshtave qe rreshkisnin poshte saj. Kufizimi i takon vetem skedave, dhe
-   aty eshte. */
+.bar{max-width:100%}
 
 /* Shenja e dites se sotme ne listen e planeve. */
 .plans__sot{
@@ -1027,88 +1014,15 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   .kal__ditë:active,.kal__nav:active{transform:scale(.94)}
 }
 
-/* ------------------------------------------------- progresi i dites ----
-   Shiriti rrinte si vije me 10px siper dhe 11px poshte. Me 2 nga 52 mbushja
-   eshte 4% — praktikisht e padukshme — prandaj mbetej nje vije e zbrazet me
-   hapesire rreth saj, qe lexohej si ndares pa kuptim.
+/* ------------------------------------------------- zonat e sigurta anash -
+   Lart dhe poshte ishin te mbuluara; anash jo. Ne nje iPhone te mbajtur
+   horizontalisht, prerja dhe qoshet e rrumbullakosura hane ane te ekranit,
+   dhe aty bien numri i rreshtit majtas e butoni i vizites djathtas.
 
-   Tani rri ne vete buzen e poshtme te kokes se ngjitur: buza ekziston
-   gjithsesi, progresi thjesht e ngjyros. Asnje hapesire e re, asnje vije e
-   dyte, dhe teksti "2 nga 52" e thote numrin sakte per ata qe e duan. */
-.bar__bar{
-  position:absolute;left:0;right:0;bottom:-1px;
-  margin:0;height:2px;border-radius:0;
-  background:transparent;overflow:hidden;
-}
-.bar__fill{display:block;height:100%}
-
-/* ------------------------------------------------ syri i fjalekalimit --
-   Me pare ikona ishte e njejta ne te dyja gjendjet: ndryshonin vetem
-   atributet per lexuesit e ekranit, keshtu qe me sy dukej e njejta gje,
-   vetem pak me e zbehte. Tani syri i hapur do te thote "shtyp per ta
-   pare", syri i prere "shtyp per ta fshehur" — dhe kur fjalekalimi eshte
-   i zbuluar, ikona merr ngjyren e theksit, qe kjo te mos kaloje pa u
-   vene re ne nje telefon qe e mban dikush tjeter ne dore. */
-.field__peek{
-  background:none;border:0;padding:0;cursor:pointer;
-  transition:color .16s ease;
-}
-.peek__ikonë{
-  grid-area:1 / 1;
-  transition:opacity .18s ease, transform .18s cubic-bezier(.22,1,.36,1);
-}
-.field__peek[aria-pressed="false"] .peek__ikonë--dukshëm,
-.field__peek[aria-pressed="true"]  .peek__ikonë--fshehur{
-  opacity:0; transform:scale(.72);
-}
-.field__peek[aria-pressed="true"]{color:var(--sky-ink)}
-.field__peek:focus-visible{
-  outline:none;box-shadow:0 0 0 3px var(--sky-wash);color:var(--ink);
-}
-.field__peek:active{transform:scale(.9)}
-
-@media (prefers-reduced-motion:reduce){
-  .peek__ikonë{transition:none}
-  .field__peek:active{transform:none}
-}
-
-/* ========================================== kategorite e mbikeqyrjes ===
-   Gjashte kategori nuk hyjne ne 375px si nje shirit i vetem, prandaj
-   shiriti rreshkiste anash dhe tri prej tyre rrinin jashte ekranit:
-   administratorja nuk i shihte dot te gjitha, dhe pas rreshkitjes humbte
-   vendin. Ne telefon behen rrjete tre me dy — te gjashta ne nje veshtrim,
-   pa rreshkitje, me permasa qe i pershtaten gishtit. */
-@media (max-width:719px){
-  .tabs{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
-    margin-top:14px;padding:0;background:none;border:0;border-radius:0;
-    overflow:visible;
-  }
-  /* Shenja rreshkitese i perket nje rreshti te vetem; ne rrjete gjendjen
-     e mban vete butoni i mbushur. */
-  .tabs__shenja{display:none}
-
-  .tabs button,
-  .tabs button:first-child{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    min-height:48px;padding:7px 8px;margin:0;
-    border:1px solid var(--line);border-radius:10px;
-    background:var(--paper);color:var(--ink-soft);
-    font-size:13.5px;line-height:1.2;white-space:normal;
-    transition:background .16s ease, color .16s ease, border-color .16s ease;
-  }
-  .tabs button[aria-selected="true"]{
-    background:var(--ink);border-color:var(--ink);color:var(--paper);
-    font-weight:600;box-shadow:none;
-  }
-  .tabs button[aria-selected="true"] .tabs__numer{color:var(--paper);opacity:.8}
-  .tabs__numer{font-size:12px;color:var(--ink-mute);font-variant-numeric:tabular-nums}
-}
-
-@media (max-width:719px) and (hover:none){
-  .tabs button:active{transform:scale(.97)}
-}
-@media (max-width:719px) and (prefers-reduced-motion:reduce){
-  .tabs button{transition:none}
-  .tabs button:active{transform:none}
+   Vendoset mbi .app, jo mbi .page: keshtu gjithçka brenda zhvendoset
+   bashke, dhe shiriti i planit — qe del jashte me margjina negative —
+   vazhdon te shkoje buze me buze, vetem brenda zones se sigurt. */
+.app{
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
 }
