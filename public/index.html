@@ -10,6 +10,14 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="icon" href="/assets/icon-192.png">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* Para se faqja te vizatohet: pa kete, nje telefon ne temen e erret
+   ndizet bardh per nje çast sa herë hapet aplikacioni. */
+try{var t=localStorage.getItem('bimer.tema');
+document.documentElement.dataset.tema=t==='drite'||t==='erret'?t:
+(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'erret':'drite');}
+catch(e){document.documentElement.dataset.tema='drite';}
+</script>
 <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
@@ -46,18 +54,9 @@
                  autocomplete="current-password" required>
           <button type="button" class="field__peek" id="peek"
                   aria-label="Shfaq fjalëkalimin" aria-pressed="false">
-            <svg class="peek__ikonë peek__ikonë--fshehur" width="20" height="20" viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
-                 stroke-linejoin="round" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-            <svg class="peek__ikonë peek__ikonë--dukshëm" width="20" height="20" viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
-                 stroke-linejoin="round" aria-hidden="true">
-              <path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/>
-              <path d="M6.61 6.61A18.2 18.2 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/>
-              <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
-              <path d="M2 2l20 20"/>
             </svg>
           </button>
         </div>

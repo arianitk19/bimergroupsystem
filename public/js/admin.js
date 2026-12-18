@@ -107,7 +107,7 @@ function skelet() {
         <span class="live" id="live" hidden>drejtpërdrejt</span>
       </div>
       <div class="bar__meta">${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(dataPaVit(new Date()))}</div>
-      <div class="tabs" role="tablist" aria-label="Kategoritë e mbikëqyrjes">
+      <div class="tabs tabs--rrjeta" role="tablist" aria-label="Kategoritë e mbikëqyrjes">
         <span class="tabs__shenja" aria-hidden="true"></span>
         ${PAMJET.map(p => `<button role="tab" type="button" data-v="${p.id}"
             id="tab-${p.id}" tabindex="${p.id === pamja ? '0' : '-1'}"

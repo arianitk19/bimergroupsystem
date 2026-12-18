@@ -2,6 +2,7 @@ import { sb } from './core/sb.js';
 import { requireProfile, signOut } from './core/auth.js';
 import { el, setBusy, showAlert, hideAlert } from './core/ui.js';
 import { registerSW } from './core/pwa.js';
+import { lidhTemen } from './core/tema.js';
 import { sa as saNeRadhe, degjo as degjoRadhen } from './core/radha.js';
 import { renderAgjent } from './agjent.js';
 import { renderMenaxher } from './menaxher.js';
@@ -13,6 +14,7 @@ const HASH = {
   distributor: '#/distributor', super_admin: '#/admin'
 };
 registerSW();
+lidhTemen();
 
 const ROLE_SQ = {
   agjent: 'Agjent', menaxher: 'Menaxher',

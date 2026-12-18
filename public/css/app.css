@@ -39,6 +39,8 @@
 /* Thote shfletuesit se te dyja temat mbulohen: fushat, rreshkitesit dhe
    kontrollet e tij vijne ne temen e duhur, jo te bardha mbi te erret. */
 :root{color-scheme:light dark}
+:root[data-tema="drite"]{color-scheme:light}
+:root[data-tema="erret"]{color-scheme:dark}
 
 *,*::before,*::after{box-sizing:border-box}
 
@@ -818,8 +820,7 @@ a{color:var(--sky-ink)}
    Nuk eshte nje e zeze gjenerike: eshte e njejta familje olive-charcoal
    e logos, vetem e kthyer. Keshtu aplikacioni mbetet i njejti brand edhe
    naten, dhe nuk verbon kur hapet ne dyqan me drita te uleta. */
-@media (prefers-color-scheme: dark){
-  :root{
+:root[data-tema="erret"]{
     --ink:#eceade;
     --ink-soft:#cfcdc0;
     --ink-mute:#9a988b;
@@ -839,28 +840,27 @@ a{color:var(--sky-ink)}
     --ok-bg:#1f3429;   --ok-fg:#a9dcc0;   --ok-line:#2d4c3c;
     --off:#4a4a43;
     --note:#2b231f;
-  }
-  /* Vija e floku mbi te erret duket me e forte se ç'eshte: zbutet. */
-  .top,.bar{border-color:var(--line-soft)}
-  .sheet__veil{background:rgba(0,0,0,.55)}
+}
+/* Vija e floku mbi te erret duket me e forte se ç'eshte: zbutet. */
+[data-tema="erret"] .top,[data-tema="erret"] .bar{border-color:var(--line-soft)}
+[data-tema="erret"] .sheet__veil{background:rgba(0,0,0,.55)}
   /* Sipërfaqet qe lyhen me ngjyren e tekstit ose me nje ngjyre sinjali:
      ne temen e erret ato ngjyra jane te çelëta, prandaj teksti i bardhe
      mbi to zhduket. Teksti merr ngjyren e faqes. Pikerisht kjo familje
      gabimesh e bente panelin te palexueshem naten. */
-  .btn:not(.btn--ghost):not(.btn--ghost2),
-  .seg button[aria-pressed="true"],
-  .act--out,
-  .act--ok,
-  .act--konfirmo{color:var(--paper)}
-  .btn[disabled]{color:var(--ink-mute)}
+[data-tema="erret"] .btn:not(.btn--ghost):not(.btn--ghost2),
+[data-tema="erret"] .seg button[aria-pressed="true"],
+[data-tema="erret"] .act--out,
+[data-tema="erret"] .act--ok,
+[data-tema="erret"] .act--konfirmo{color:var(--paper)}
+[data-tema="erret"] .btn[disabled]{color:var(--ink-mute)}
   /* Butonat "ghost" kane sfondin e faqes: teksti i tyre duhet te mbetet
      i çelët, perndryshe zhduket mbi te. */
-  .btn--ghost2{background:var(--mist);color:var(--ink)}
-  .btn--ghost{color:var(--sky-ink)}
+[data-tema="erret"] .btn--ghost2{background:var(--mist);color:var(--ink)}
+[data-tema="erret"] .btn--ghost{color:var(--sky-ink)}
 
   /* Logoja eshte e erret ne origjinal; mbi sfond te erret ndriçohet pak. */
-  .top__logo,.login__brand img{filter:brightness(0) invert(.92)}
-}
+[data-tema="erret"] .top__logo,[data-tema="erret"] .login__brand img{filter:brightness(0) invert(.92)}
 
 /* ------------------------------------------------ pergjigja e prekjes -
    Ne telefon :hover nuk ekziston. Pa nje gjendje :active, çdo prekje
@@ -1026,3 +1026,72 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   padding-left:env(safe-area-inset-left);
   padding-right:env(safe-area-inset-right);
 }
+
+/* ===================================================================
+   Kategorite e Njomzes: butona, jo nje rresht fjalesh
+   ------------------------------------------------------------------
+   Rreshti qe rreshqet u shfaq ndersa ndreqja levizjen anash, dhe e zhbeu
+   rrjeten. Ketu kthehet si rrjete — dhe nje rrjete nuk rreshqet dot:
+   problemi i vjeter nuk ka si te kthehet.
+
+   Dy shtylla ne telefon, jo tre: "Perdoruesit" nuk hyn ne 110px. Nga
+   560px tre, nga 900px te gjashta ne nje rresht.
+
+   E hapura lyhet me ngjyren e tekstit dhe merr tekstin e faqes. Keshtu
+   kthehet vetvetiu ne te dyja temat: ne drite sfond i erret me shkrim
+   te bardhe, ne erresire e kunderta. Pa hije, pa sfera, pa ngjyra.
+   =================================================================== */
+.tabs--rrjeta{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;margin-top:13px;padding:0;
+  background:none;border:0;border-radius:0;
+  max-width:none;overflow:visible;
+}
+@media (min-width:560px){.tabs--rrjeta{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){.tabs--rrjeta{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
+
+.tabs--rrjeta button{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  flex:none;min-height:52px;padding:0 13px;margin:0;
+  border:1px solid var(--line);border-radius:11px;
+  background:var(--paper);color:var(--ink-soft);
+  font-size:14.5px;font-weight:400;text-align:left;white-space:normal;
+  box-shadow:none;
+  transition:background .18s ease,color .18s ease,
+             border-color .18s ease,transform .12s ease;
+}
+.tabs--rrjeta button:hover{border-color:var(--ink-mute);color:var(--ink)}
+.tabs--rrjeta button:active{transform:scale(.98)}
+.tabs--rrjeta button[aria-selected="true"]{
+  background:var(--ink);border-color:var(--ink);color:var(--paper);
+  font-weight:600;box-shadow:none;
+}
+/* Numri rri numer: pa rreth dhe pa sfond. */
+.tabs--rrjeta .tabs__numer{color:var(--ink-mute);font-size:13px}
+.tabs--rrjeta button[aria-selected="true"] .tabs__numer{color:var(--paper);opacity:.75}
+/* Vija qe rreshqet i perket nje rreshti; ne rrjete nuk ka ku te shkoje. */
+.tabs--rrjeta .tabs__shenja{display:none}
+@media (prefers-reduced-motion:reduce){
+  .tabs--rrjeta button{transition:none}
+  .tabs--rrjeta button:active{transform:none}
+}
+
+/* ---------------------------------------------- ndërruesi i temes ---
+   Rri te koka, pra e kane te gjithe — agjenti, menaxheri, distributori
+   dhe administratorja — jo vetem njeri rol. Dielli dhe hena nderrohen
+   me njera-tjetren ne te njejtin vend; asgje nuk levize rreth tyre. */
+.top__tema{
+  display:grid;place-items:center;width:38px;height:38px;flex:none;
+  border:0;border-radius:10px;background:none;color:var(--ink-soft);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background .16s ease,color .16s ease;
+}
+.top__tema:hover{color:var(--ink);background:var(--mist)}
+.top__tema:active{background:var(--line-soft)}
+.top__tema svg{grid-area:1/1;transition:opacity .2s ease,transform .3s cubic-bezier(.22,.8,.3,1)}
+/* Dielli tregon se ku te çon klikimi: ne temen e erret shfaqet dielli. */
+.top__tema .tema--diell{opacity:0;transform:rotate(-70deg) scale(.6)}
+.top__tema .tema--hene {opacity:1;transform:rotate(0)      scale(1)}
+[data-tema="erret"] .top__tema .tema--diell{opacity:1;transform:rotate(0)     scale(1)}
+[data-tema="erret"] .top__tema .tema--hene {opacity:0;transform:rotate(70deg) scale(.6)}
+@media (prefers-reduced-motion:reduce){.top__tema svg{transition:opacity .01s linear}}
