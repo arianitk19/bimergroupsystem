@@ -15,8 +15,16 @@ const peek = el('#peek');
 
 const REMEMBER_KEY = 'bimer.username';
 
-/* Preferencat e pajisjes. Vetem kaq mban localStorage. */
-const saved = localStorage.getItem(REMEMBER_KEY);
+/* Preferencat e pajisjes. Vetem kaq mban localStorage.
+
+   Mbeshtjella nuk eshte kujdes i tepert. Ne Safari me "Block all cookies",
+   ne shfletim privat dhe ne disa WebView te kufizuara, vete leximi i
+   localStorage hedh perjashtim. Ky rresht rri ne krye te modulit: nje
+   perjashtim ketu e ndal gjithe skriptin, pra forma nuk e merr kurre
+   degjuesin e saj dhe butoni "Kyçu" nuk ben asgje. Askush nuk hyn dot ne
+   sistem, dhe asgje ne ekran nuk thote pse. */
+let saved = null;
+try { saved = localStorage.getItem(REMEMBER_KEY); } catch (_) { /* pa kujtese */ }
 const prefersKeyboard = window.matchMedia('(pointer: fine)').matches;
 if (saved) { user.value = saved; remember.checked = true; if (prefersKeyboard) pass.focus(); }
 else if (prefersKeyboard) { user.focus(); }
@@ -70,8 +78,14 @@ form.addEventListener('submit', async (e) => {
       return showAlert(alertBox, 'Llogaria jote është çaktivizuar. Kontakto administratorin.');
     }
 
-    if (remember.checked) localStorage.setItem(REMEMBER_KEY, u);
-    else localStorage.removeItem(REMEMBER_KEY);
+    /* Veçmas nga try-ja e madhe me qellim. Ketu kyçja ka SHKUAR MIRE: nje
+       deshtim i kujteses se pajisjes nuk guxon te bjere ne kapjen e meposhtme,
+       sepse ajo e fshin fjalekalimin dhe thote "nuk u kyçe" — nderkohe qe
+       perdoruesi eshte brenda. Nje emer i paruajtur nuk e ndal hyrjen. */
+    try {
+      if (remember.checked) localStorage.setItem(REMEMBER_KEY, u);
+      else localStorage.removeItem(REMEMBER_KEY);
+    } catch (_) { /* pa kujtese: emri nuk mbahet mend, kaq */ }
 
     location.replace(profile.must_change_password ? '/app.html#/fjalekalimi' : panelFor(profile.role));
   } catch (err) {
