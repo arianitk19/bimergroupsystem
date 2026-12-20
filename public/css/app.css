@@ -1196,3 +1196,25 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
    pra kthehet vetvetiu: e gjelber e erret mbi letren e bardhe, e çelet mbi
    te erreten — dhe teksti ndjek rregullin e pergjithshem te butonave. */
 .btn--kryer{background:var(--done);border-color:var(--done)}
+
+/* ===================================================================
+   Terrenet ne ekran te gjere
+   ------------------------------------------------------------------
+   Menaxheri punon ne desktop, dhe aty rreshti shtrihej neper mbi 1000px:
+   emri majtas, numri djathtas, dhe mes tyre nje boshllek qe syri duhej ta
+   kalonte per çdo terren. Nje liste e vetme e gjate nuk e perdor ate
+   gjeresi — e shpenzon.
+
+   Nga 900px rreshtat renditen ne dy shtylla, nga 1300px ne tre. Emri i
+   rajonit e ze rreshtin e vet te plote, keshtu grupet mbeten te lexueshme.
+   Ne telefon asgje nuk ndryshon.
+   =================================================================== */
+@media (min-width:900px){
+  .terr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+        column-gap:30px;align-items:start}
+  .terr__rajon{grid-column:1 / -1}
+  .terr__row button{padding:13px 0}
+}
+@media (min-width:1300px){
+  .terr{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

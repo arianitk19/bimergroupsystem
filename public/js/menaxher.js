@@ -119,6 +119,10 @@ async function permbledhje() {
 /* --------------------------------------------- planet e nje terreni */
 async function planetETerrenit(terrId, emri) {
   const out = el('#out'), al = el('#al');
+  /* I njejti numrues si te permbledhja dhe kerkimi. Pa te, nje terren i hapur
+     me lidhje te dobet kthehej pas dhe e mbishkruante ekranin e kerkimit qe
+     menaxheri kishte nisur nderkohe — pra pergjigjja e vjeter fitonte mbi te renë. */
+  const imja = ++seria;
   hideAlert(al);
   out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
 
@@ -127,20 +131,26 @@ async function planetETerrenit(terrId, emri) {
     .eq('territory_id', terrId)
     .order('workday').order('sheet_order');
 
+  if (imja !== seria) return;
   if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
 
-  let html = `<button class="kthe" id="back" type="button">← Të gjitha terrenet</button>
-    <h2 class="nen">${escapeHtml(emri)}</h2><ul class="plans">`;
+  let rreshtat = '';
   let dita = null;
   for (const p of (data || [])) {
     if (p.workday !== dita) {
       dita = p.workday;
-      html += `<li class="plans__day">${escapeHtml(emriIDites(dita))}</li>`;
+      rreshtat += `<li class="plans__day">${escapeHtml(emriIDites(dita))}</li>`;
     }
-    html += `<li><button type="button" data-p="${p.id}">
+    rreshtat += `<li><button type="button" data-p="${p.id}">
         <span>${escapeHtml(p.original_title)}</span></button></li>`;
   }
-  out.innerHTML = html + '</ul>';
+
+  /* Nje terren pa plane jepte nje liste bosh pa asnje fjale: menaxheri shihte
+     vetem butonin e kthimit dhe nuk kuptonte nese ngarkimi kishte deshtuar. */
+  out.innerHTML = `<button class="kthe" id="back" type="button">← Të gjitha terrenet</button>
+    <h2 class="nen">${escapeHtml(emri)}</h2>`
+    + (rreshtat ? `<ul class="plans">${rreshtat}</ul>`
+                : '<p class="empty">Ky terren nuk ka ende asnjë plan.</p>');
 
   el('#back').addEventListener('click', permbledhje);
   out.querySelectorAll('button[data-p]').forEach(b =>
@@ -187,8 +197,12 @@ async function kerko() {
       <span class="row__body" role="button" tabindex="0"
             data-p="${r.plan_id}" data-emri="${escapeHtml(r.name || '')}">
         <span class="row__name">${escapeHtml(r.name || '(pa emër)')}</span>
-        <span class="row__meta">${meta}${meta && st ? ' · ' : ''}${
-          st ? `<b class="${r.cooperation_status === 'nderprere' ? 'st--x' : 'st--o'}">${escapeHtml(st)}</b>` : ''}</span>
+        <span class="row__meta">${meta}</span>${
+          /* Statusi ne rresht te vetin, jo i ngjitur pas adreses. I ngjitur,
+             "bashkëpunim i ndërprerë" thyhej ne mes dhe e shtrembëronte
+             rreshtin — e njejta ndreqje qe mori lista e agjentit. */
+          st ? `<span class="row__st${r.cooperation_status === 'nderprere'
+                ? ' row__st--x' : ''}">${escapeHtml(st)}</span>` : ''}
         <span class="row__ku">${escapeHtml(r.plan_title)} · ${escapeHtml(r.territory_name)}</span>
       </span>
       <span class="row__side">${

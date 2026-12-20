@@ -1,6 +1,6 @@
 import { sb } from './core/sb.js';
 import { requireProfile, signOut } from './core/auth.js';
-import { el, setBusy, showAlert, hideAlert } from './core/ui.js';
+import { el, setBusy, showAlert, hideAlert, escapeHtml} from './core/ui.js';
 import { registerSW } from './core/pwa.js';
 import { lidhTemen } from './core/tema.js';
 import { sa as saNeRadhe, degjo as degjoRadhen } from './core/radha.js';
@@ -161,7 +161,31 @@ function render() {
   const gjere = mine !== '#/agjent' && mine !== '#/fjalekalimi';
   document.querySelector('.page').classList.toggle('page--wide', gjere);
 
-  ROUTES[mine]();
+  /* Nje perjashtim ketu linte ekran krejt bosh. Agjenti e kishte rrjeten e
+     vet brenda panelit, por menaxheri, distributori dhe administratorja jo:
+     per ta, nje gabim i vetem do te thoshte aplikacion qe thjesht nuk hapet,
+     pa asnje shpjegim dhe pa dalje. Rrjeta rri ketu, pra i mbulon te katert.
+
+     Premtimi kapet veç: nje panel asinkron qe deshton nuk hedh dot gabim ne
+     kete rresht — ai bie si refuzim i pakapur, dhe ekrani mbetet bosh
+     njesoj. */
+  try {
+    const r = ROUTES[mine]();
+    if (r && typeof r.catch === 'function') r.catch(deshtoiPaneli);
+  } catch (e) {
+    deshtoiPaneli(e);
+  }
+}
+
+function deshtoiPaneli(e) {
+  const kodi = e && e.code ? ' [' + String(e.code) + ']' : '';
+  const teksti = (e && e.message) || 'Diçka nuk shkoi.';
+  view.innerHTML = `<div class="alert" role="alert">
+      Paneli nuk u hap: ${escapeHtml(teksti + kodi)}
+    </div>
+    <button class="btn" id="riprovo" type="button">Provo përsëri</button>`;
+  const b = view.querySelector('#riprovo');
+  if (b) b.addEventListener('click', render);
 }
 
 /* Shirit i hollë kur s'ka lidhje ose kur ka punë që pret të dërgohet.
