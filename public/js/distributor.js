@@ -41,7 +41,7 @@ function skelet() {
     <div class="bar">
       <div class="bar__row"><span class="bar__plan">Distribuimi</span></div>
       <div class="bar__meta">${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(dataPaVit(new Date()))}</div>
-      <div class="tabs" role="tablist">
+      <div class="tabs tabs--rrjeta tabs--tre" role="tablist">
         ${PAMJET.map(p => `<button role="tab" type="button" data-v="${p.id}"
             aria-selected="${p.id === pamja}">${escapeHtml(p.etiketa)}</button>`).join('')}
       </div>

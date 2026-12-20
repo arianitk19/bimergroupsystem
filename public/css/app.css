@@ -1076,11 +1076,21 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   background:none;border:0;border-radius:0;
   max-width:none;overflow:visible;
 }
+/* Tri skeda nuk i duhen dy shtylla: do te jepnin 2 lart e 1 poshte, e vetmuar.
+   Etiketat ketu jane te shkurtra dhe te treja hyjne edhe ne 360px. */
+/* Me nje klase te vetme, rregulli i gjashte shtyllave me poshte ne dosje e
+   mundte kete — e njejta specifikë, dhe rendi vendoste. Me .tabs perpara,
+   fiton gjithmone, pavaresisht se ku rri ne dosje. */
+.tabs.tabs--tre{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:560px){.tabs--rrjeta{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:900px){.tabs--rrjeta{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
 
 .tabs--rrjeta button{
-  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  /* Ishte "baseline". Me nje etikete dhe nje numer kjo duket e rregullt, por
+     aty ku numri mungon — "Raporte" te admini, dhe te treja skedat e
+     distributorit — mbetet nje element i vetem, dhe baseline e ngjit tekstin
+     ne tavan te kutise: matur 3px nga lart dhe 32px nga poshte. */
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
   flex:none;min-height:52px;padding:0 13px;margin:0;
   border:1px solid var(--line);border-radius:11px;
   background:var(--paper);color:var(--ink-soft);
