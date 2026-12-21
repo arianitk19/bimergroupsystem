@@ -29,6 +29,11 @@ let punon = false;
    pas rivizatimit nuk eshte zgjedhje e agjentit — eshte prekja e dyte e se
    njejtes levizje, qe tani bie mbi nje buton tjeter. Shpërfillet. */
 let uVizatua = 0;
+/* Hyrja e rreshtave luhet vetem kur lista vjen e re — jo ne çdo rivizatim.
+   Rri ketu lart bashke me gjendjen tjeter te modulit: e perdorin tri
+   funksione me poshte, dhe nje deklarate nen perdorimin ishte pikerisht
+   gabimi qe na kushtoi nje ekran bosh me pare ne kete dosje. */
+let listaEre = false;
 const FRENIM = 400;
 
 /* ------------------------------------------------------------ ndihmes */
@@ -214,6 +219,10 @@ async function ngarko(planId) {
   /* Qe ketu e tutje agjentja eshte ne rruge. GPS-i ndizet tani, qe te jete i
      ngrohte kur te arrije te dyqani i pare — jo ne çastin kur shtyp butonin. */
   nisVezhgimin();
+  /* Hyrja e rreshtave luhet vetem kur lista vjen e re. Nje rivizatim pas
+     check-in-it nuk duhet ta rikthejë te gjithe listen ne levizje — ajo do
+     te ishte zhurme, dhe do ta fshihte pikerisht rreshtin qe sapo ndryshoi. */
+  listaEre = true;
   if (!onBack) { try { localStorage.setItem(PLANI_KEY, planId); } catch (_) {} }
 
   const [{ data: p, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
@@ -263,7 +272,7 @@ function vizato() {
     return;
   }
 
-  let html = '<ul class="lst">';
+  let html = `<ul class="lst${listaEre ? ' lst--hyn' : ''}">`;
   for (const r of lista) {
     const klasa = r.open_visit_id ? ' row--hapur' : (r.done_today ? ' row--bere' : '');
     const st = statusLabel(r.cooperation_status);
@@ -307,6 +316,7 @@ function vizato() {
     </li>`;
   }
   out.innerHTML = html + '</ul>';
+  listaEre = false;
   uVizatua = Date.now();
 
   out.querySelectorAll('.row__body').forEach(b => {

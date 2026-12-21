@@ -1228,3 +1228,58 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 @media (min-width:1300px){
   .terr{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ===================================================================
+   Hyrja e listes, dhe prekja e rreshtit
+   ------------------------------------------------------------------
+   Lista kercente ne ekran e gatshme: skelet, pastaj 49 rreshta ne nje
+   çast. Tani ngrihen pak dhe ndizen me radhe — mjaftueshem sa syri ta
+   ndjeke, jo aq sa te pritet.
+
+   Vonesa shkallezohet vetem per dhjete rreshtat e pare. Nese do te shkonte
+   deri ne 49, rreshti i fundit do te priste mbi dy sekonda — dhe agjentja
+   qe kerkon pikën e saj do te priste kot.
+
+   Luhet vetem kur lista vjen e re. Nje rivizatim pas check-in-it nuk e
+   rikthen gjithe listen ne levizje: ajo do te ishte zhurme, dhe do ta
+   fshihte pikerisht rreshtin qe sapo ndryshoi.
+   =================================================================== */
+@media (prefers-reduced-motion:no-preference){
+  .lst--hyn > .row{animation:rreshtiHyn .34s cubic-bezier(.22,.8,.3,1) both}
+  .lst--hyn > .row:nth-child(1){animation-delay:0s}
+  .lst--hyn > .row:nth-child(2){animation-delay:.03s}
+  .lst--hyn > .row:nth-child(3){animation-delay:.06s}
+  .lst--hyn > .row:nth-child(4){animation-delay:.09s}
+  .lst--hyn > .row:nth-child(5){animation-delay:.12s}
+  .lst--hyn > .row:nth-child(6){animation-delay:.15s}
+  .lst--hyn > .row:nth-child(7){animation-delay:.18s}
+  .lst--hyn > .row:nth-child(8){animation-delay:.21s}
+  .lst--hyn > .row:nth-child(9){animation-delay:.24s}
+  .lst--hyn > .row:nth-child(n+10){animation-delay:.27s}
+}
+@keyframes rreshtiHyn{
+  from{opacity:0;transform:translateY(7px)}
+  to  {opacity:1;transform:none}
+}
+
+/* Prekja e rreshtit. Butonat e kane pasur prej kohesh kete pergjigje; vete
+   rreshti jo — dhe rreshti eshte pikerisht ajo qe preket per te hapur
+   detajet. Pa te, prekja ndihej si e pakapur. */
+.row__body{transition:background .16s ease}
+.row__body:active{background:var(--mist)}
+@media (prefers-reduced-motion:reduce){
+  .row__body{transition:none}
+  .row__body:active{background:none}
+}
+
+/* Mesazhet nuk duhet te shfaqen ne çast. Nje rresht qe lind papritur mbi
+   permbajtje e shtyn ate poshte dhe syri e humb vendin — sidomos kur
+   agjentja po lexon listen. Ngrihet butesisht, dhe showAlert e rrëshqet ne
+   pamje vete. */
+@media (prefers-reduced-motion:no-preference){
+  .alert:not([hidden]){animation:mesazhiHyn .26s cubic-bezier(.22,.8,.3,1) both}
+}
+@keyframes mesazhiHyn{
+  from{opacity:0;transform:translateY(-5px)}
+  to  {opacity:1;transform:none}
+}
