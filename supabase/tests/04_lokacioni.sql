@@ -61,11 +61,33 @@ create temp table c3 as
     join client_locations cl on cl.client_id = d.client_id
    where cl.latitude is null
    limit 1;
-select check_in((select client_id from c3), (select id from p), 42.60, 21.10);
+select check_in(p_client_id     => (select client_id from c3),
+                p_route_plan_id => (select id from p),
+                p_lat => 42.60, p_lng => 21.10, p_sakt => 23.4);
 select 'L5) u mbollen koordinata te pika pa lokacion: '||count(*)::text
   from client_locations
  where client_id = (select client_id from c3) and latitude is not null;
 select 'L6) statusi i saj (pritet paverifikuar): '||coalesce(location_status::text,'—')
   from client_locations where client_id = (select client_id from c3);
+
+-- L7) Saktesia ruhet bashke me koordinaten gjate mbjelljes automatike.
+--     Pa te, nje pike me ±5 m dhe nje me ±95 m duken njesoj pas ruajtjes,
+--     dhe askush nuk e di cilat kane nevoje per rikontroll ne terren.
+select 'L7) saktesia e mbjellur (pritet 23.4): '||coalesce(accuracy_m::text,'(bosh)')
+  from client_locations where client_id = (select client_id from c3);
+
+-- L8) Dhe e mbush edhe ruajtja e qarte e agjentit, duke e zevendesuar ate
+--     te mbjellurën — bashke me statusin dhe kohen.
+select set_client_location((select client_id from c3), 42.6630, 21.1656, 7.5);
+select 'L8) pas ruajtjes se qarte — saktesia: '||coalesce(accuracy_m::text,'(bosh)')
+       ||', statusi: '||location_status::text
+       ||', updated_at u fresku: '||(updated_at > now() - interval '5 seconds')::text
+  from client_locations where client_id = (select client_id from c3);
+
+-- L9) Nenshkrimet e vjetra nuk rrine me ne baze: nje mbingarkese e dyte do
+--     ta bente thirrjen e paqarte dhe check-in-i do te prishej papritur.
+select 'L9) sa variante te check_in ekzistojne (pritet 1): '||count(*)::text
+  from pg_proc where proname = 'check_in'
+   and pronamespace = 'public'::regnamespace;
 
 rollback;

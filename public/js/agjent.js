@@ -397,13 +397,31 @@ function ndalVezhgimin() {
   vezhgimi = null;
 }
 
+/* Distanca ajrore mes dy pikave, ne metra. Formula e haversine-it; per
+   distanca nen disa kilometra, saktesia e saj eshte shume me e mire se sa
+   na duhet ketu. */
+function largesia(lat1, lng1, lat2, lng2) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2
+          + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/* Mbi kete, check-in-i pyet njehere para se te kaloje. Pesëqind metra nuk i
+   sjell gabimi i GPS-it, as nje koordinate e mbjellur nga nje check-in i
+   meparshem te i njejti dyqan — pra alarme te rreme nuk ka. Kap pikerisht
+   gabimin qe ndodh vertet: prekjen e rreshtit te gabuar ne nje liste me 49. */
+const LARG = 500;
+
 /* Thirret nga check_in dhe nga check_out. Nuk pret kurre: ose pozicioni
    eshte i gatshem, ose vizita shkon pa te. GPS-i eshte ndihmese, jo kusht. */
 function pozicioni() {
   if (pozFundit
       && Date.now() - pozFundit.kur < FRESKIA
       && pozFundit.sakt != null && pozFundit.sakt <= SAKTESIA) {
-    return Promise.resolve({ lat: pozFundit.lat, lng: pozFundit.lng });
+    return Promise.resolve({ lat: pozFundit.lat, lng: pozFundit.lng,
+                             sakt: pozFundit.sakt });
   }
   return Promise.resolve({});
 }
@@ -438,9 +456,40 @@ async function checkIn(btn, clientId) {
   /* Pa plan te hapur, plani.id plaste me TypeError dhe agjenti lexonte nje
      mesazh teknik qe nuk i thoshte asgje. */
   if (!plani) return showAlert(al, 'Plani nuk është i hapur. Rifresko faqen dhe zgjidhe planin.');
+  const { lat, lng, sakt } = await pozicioni();
+
+  /* Je te pika e duhur? Pyetet vetem kur ka me çfare te krahasohet: nje
+     koordinate e ruajtur per kete pike, dhe nje fiks i mirefillte tani.
+     Shtypja e dyte brenda 5 sekondave e kalon. Pa kete, nje prekje e rreshtit
+     te gabuar ne nje liste me 49 regjistron nje vizite qe nuk ndodhi kurre —
+     dhe ajo vizite i hyn raporteve te menaxherit si e vertete. */
+  const rr0 = rreshtat.find(x => x.client_id === clientId);
+  if (lat != null && rr0 && rr0.latitude != null && rr0.longitude != null) {
+    const m = Math.round(largesia(lat, lng, rr0.latitude, rr0.longitude));
+    if (m > LARG && btn.dataset.larg !== '1') {
+      btn.dataset.larg = '1';
+      setBusy(btn, false, 'Konfirmo');
+      btn.classList.add('act--konfirmo');
+      showAlert(al, `Je rreth ${m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m'}`
+        + ' larg lokacionit të ruajtur të kësaj pike. Shtype përsëri nëse je te vendi i duhur.');
+      clearTimeout(btn._larg);
+      btn._larg = setTimeout(() => {
+        btn.dataset.larg = '';
+        btn.classList.remove('act--konfirmo');
+        setBusy(btn, false, 'Check-in');
+        hideAlert(al);
+      }, 5000);
+      punon = false;
+      return;
+    }
+  }
+  clearTimeout(btn._larg);
+  btn.dataset.larg = '';
+  btn.classList.remove('act--konfirmo');
+  hideAlert(al);
+
   setBusy(btn, true, '…');
   try {
-    const { lat, lng } = await pozicioni();
     /* ID-ja dhe ora caktohen ketu, jo ne server: keshtu vizita ka identitet
        edhe pa linje, dhe ora mbetet ajo e çastit kur agjenti hyri vertet
        ne dyqan — jo ajo kur telefoni gjeti sinjal. */
@@ -449,7 +498,7 @@ async function checkIn(btn, clientId) {
 
     const r = await provoOseVendos('check_in', {
       p_client_id: clientId, p_route_plan_id: plani.id,
-      p_lat: lat ?? null, p_lng: lng ?? null,
+      p_lat: lat ?? null, p_lng: lng ?? null, p_sakt: sakt ?? null,
       p_visit_id: visitId, p_at: kur
     });
 
@@ -873,7 +922,8 @@ async function sheetDetaje(clientId) {
         }
 
         const { error } = await sb.rpc('set_client_location',
-          { p_client_id: clientId, p_lat: poz.lat, p_lng: poz.lng });
+          { p_client_id: clientId, p_lat: poz.lat, p_lng: poz.lng,
+            p_sakt: poz.sakt ?? null });
         if (error) throw error;
 
         /* Fjalia premton harten, prandaj harta duhet te shfaqet vertet —
@@ -933,7 +983,7 @@ async function sheetDetaje(clientId) {
     if (!vlera) return;
     const { data: lok, error: eLok } = await sb
       .from('client_locations')
-      .select('latitude, longitude, location_status, verified_at, updated_at')
+      .select('latitude, longitude, accuracy_m, location_status, verified_at, updated_at')
       .eq('client_id', clientId)
       .maybeSingle();
 
@@ -944,9 +994,13 @@ async function sheetDetaje(clientId) {
     }
     const kur = lok.verified_at || lok.updated_at;
     const status = lok.location_status === 'verifikuar' ? 'i verifikuar' : 'i paverifikuar';
-    vlera.textContent = kur
-      ? `${status} · ${dataShkurt(new Date(kur))}`
-      : status;
+    /* Saktesia thote sa i besueshem eshte ky lokacion. Pa te, nje pike e matur
+       nga dera dhe nje e kapur nga rruga perballe duken njesoj — dhe askush
+       nuk e di cilat duhen rikontrolluar ne terren. */
+    const sakt = lok.accuracy_m != null ? ` · ±${Math.round(lok.accuracy_m)} m` : '';
+    vlera.textContent = (kur
+      ? `${status} · ${dataShkurt(new Date(kur))}${sakt}`
+      : status + sakt);
   })();
 
   // visit_comments e mban vete client_id, prandaj filtri shkon drejtperdrejt:
