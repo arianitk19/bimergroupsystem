@@ -211,6 +211,9 @@ async function viewDita(planId) {
 
 async function ngarko(planId) {
   const al = el('#al'); hideAlert(al);
+  /* Qe ketu e tutje agjentja eshte ne rruge. GPS-i ndizet tani, qe te jete i
+     ngrohte kur te arrije te dyqani i pare — jo ne çastin kur shtyp butonin. */
+  nisVezhgimin();
   if (!onBack) { try { localStorage.setItem(PLANI_KEY, planId); } catch (_) {} }
 
   const [{ data: p, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
@@ -330,32 +333,71 @@ function ndriço(clientId) {
   setTimeout(() => rr.classList.remove('row--ndryshoi'), 1400);
 }
 
-function pozicioni() {
-  // GPS-i eshte ndihmese, jo kusht: nese nuk jepet, vizita regjistrohet njesoj.
-  // maximumAge u ul nga 30s ne 10s kur check_in filloi te mbjelle edhe
-  // koordinaten e vete pikes: ne nje rruge tregu dyqanet jane 20-50m larg,
-  // dhe nje pozicion 30 sekondash mund t'i jepte pikes koordinaten e dyqanit
-  // te meparshem — e cila do te mbetej si e para. Dhjete sekonda ne ecje
-  // jane rreth dhjete metra, dhe pergjigjja mbetet e menjehershme.
-  return new Promise((res) => {
-    if (!navigator.geolocation) return res({});
-    const t = setTimeout(() => res({}), 4000);
-    navigator.geolocation.getCurrentPosition(
-      (p) => { clearTimeout(t); res({ lat: p.coords.latitude, lng: p.coords.longitude }); },
-      () => { clearTimeout(t); res({}); },
-      { enableHighAccuracy: true, timeout: 3500, maximumAge: 10000 }
-    );
-  });
+/* ===================================================================
+   Pozicioni: GPS-i ndizet kur hapet lista, jo kur shtypet butoni
+   ------------------------------------------------------------------
+   Si ishte: check_in-i kerkonte saktesi te larte me afat 3.5 sekonda dhe
+   e priste pergjigjen. Nje fiks i ftohte GPS-i ne telefon merr 5 deri 30
+   sekonda — pra ne praktike afati skadonte, kthehej bosh, dhe pika nuk
+   merrte kurre koordinate. Agjentja priste 4 sekonda per asgje, dhe 2.572
+   nga 2.572 pikat mbeteshin pa lokacion.
+
+   Si eshte tani: nje vezhgim i vetem nis sapo hapet lista e dites dhe e
+   mban GPS-in te ngrohte. Kur agjentja arrin te dyqani dhe shtyp Check-in,
+   pozicioni eshte tashme aty — kthehet ne çast, pa pritur fare.
+
+   Vezhgimi ndalet kur aplikacioni del nga ekrani, qe te mos e thaje
+   baterine gjate dites, dhe rinis kur kthehet.
+   =================================================================== */
+
+/* Sa i vjeter lejohet nje fiks. Dyqanet ne nje rruge tregu jane 20-50 m
+   larg njeri-tjetrit; 15 sekonda ne ecje jane rreth 15 metra. */
+const FRESKIA   = 15000;
+/* Mbi kete, koordinata nuk mbillet fare. Nje fiks i gabuar do te mbetej si
+   lokacioni i pikes — check_in e mbush vetem kur eshte bosh — dhe do ta
+   çonte agjentin e ardhshem gabim. Me mire pa koordinate se me nje te rreme. */
+const SAKTESIA  = 100;
+
+let pozFundit = null;      // {lat, lng, sakt, kur}
+let vezhgimi  = null;
+
+/* Nje vezhgim i vazhdueshem me saktesi te larte e ha baterine. Agjentja e
+   mban telefonin ne xhep mes dyqaneve: kur ekrani fiket ose aplikacioni kalon
+   ne sfond, GPS-i nuk ka pse te punoje. Rinis vete kur kthehet. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) ndalVezhgimin();
+  else if (plani) nisVezhgimin();
+});
+
+function nisVezhgimin() {
+  if (vezhgimi != null || !navigator.geolocation) return;
+  vezhgimi = navigator.geolocation.watchPosition(
+    (p) => {
+      pozFundit = { lat: p.coords.latitude, lng: p.coords.longitude,
+                    sakt: p.coords.accuracy, kur: Date.now() };
+    },
+    () => { /* leja mungon ose GPS-i deshton: puna vazhdon pa te */ },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 }
+  );
 }
 
-/* Per ruajtjen e qellimshme te lokacionit te nje pike.
-   Dy ndryshime thelbesore nga pozicioni():
-   - maximumAge:0. Me 30000 shfletuesi mund te kthente nje pozicion te
-     marre 30 sekonda me pare — domethene te dyqanit te meparshem. Per nje
-     koordinate qe thote "kjo pike ndodhet ketu", kjo do te ishte e gabuar.
-   - koha me e gjate. Ketu agjenti pret me vetedije dhe do saktesi; te
-     check-in-i pret puna, prandaj aty 3.5s eshte e sakta.
-   Kthen edhe saktesine ne metra, qe te mos ruhet nje matje e paperdorshme. */
+function ndalVezhgimin() {
+  if (vezhgimi == null) return;
+  navigator.geolocation.clearWatch(vezhgimi);
+  vezhgimi = null;
+}
+
+/* Thirret nga check_in dhe nga check_out. Nuk pret kurre: ose pozicioni
+   eshte i gatshem, ose vizita shkon pa te. GPS-i eshte ndihmese, jo kusht. */
+function pozicioni() {
+  if (pozFundit
+      && Date.now() - pozFundit.kur < FRESKIA
+      && pozFundit.sakt != null && pozFundit.sakt <= SAKTESIA) {
+    return Promise.resolve({ lat: pozFundit.lat, lng: pozFundit.lng });
+  }
+  return Promise.resolve({});
+}
+
 function pozicioniSakte(ms = 12000) {
   return new Promise((res) => {
     if (!navigator.geolocation) return res({ arsye: 'pa_gps' });
