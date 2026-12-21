@@ -1283,3 +1283,58 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   from{opacity:0;transform:translateY(-5px)}
   to  {opacity:1;transform:none}
 }
+
+/* ===================================================================
+   Shiriti i vizites se hapur
+   ------------------------------------------------------------------
+   Rri poshte ne ekran sa kohe nje vizite eshte e hapur, dhe vetem atehere.
+   Agjentja shtyp Check-in, hyn ne dyqan, flet njezet minuta — dhe kur del,
+   rreshti i saj eshte diku mes dyzet e nente te tjereve. Me kete, mbyllja
+   eshte gjithmone nje prekje larg, nga kudo ne liste.
+
+   Ngjitet, nuk noton: keshtu nuk mbulon kurre rreshtin e fundit, dhe lista
+   mbaron aty ku duhet.
+   =================================================================== */
+.hapur{
+  position:sticky;bottom:0;z-index:16;
+  display:flex;align-items:center;gap:10px;
+  margin:14px calc(var(--pad) * -1) 0;
+  padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));
+  background:var(--paper);border-top:1px solid var(--line);
+  animation:shiritiHyn .26s cubic-bezier(.22,.8,.3,1) both;
+}
+.hapur[hidden]{display:none}
+@keyframes shiritiHyn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.hapur__ku{
+  flex:1;min-width:0;display:flex;align-items:baseline;gap:7px;
+  padding:4px 0;border:0;background:none;color:inherit;
+  font:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+/* Pika qe pulson: e vetmja levizje e vazhdueshme ne gjithe aplikacionin, dhe
+   e ka nje arsye — thote "diçka eshte ende e hapur", edhe kur syri e kalon. */
+.hapur__pik{
+  flex:none;width:7px;height:7px;border-radius:50%;background:var(--sky-ink);
+  animation:pulson 2.4s ease-in-out infinite;
+}
+@keyframes pulson{0%,100%{opacity:1}50%{opacity:.35}}
+.hapur__emri{
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:14.5px;font-weight:600;
+}
+.hapur__koha{
+  flex:none;font-size:12.5px;color:var(--ink-mute);font-variant-numeric:tabular-nums;
+}
+.hapur__ku:active .hapur__emri{color:var(--sky-ink)}
+/* .btn vjen me width:100%, pra pa kete e merrte gjithe shiritin dhe emrin
+   e kohen i shtypte ne zero. Ketu duhet vetem aq sa i duhet fjales. */
+.hapur__mbyll{
+  flex:none;width:auto;margin:0;height:auto;min-height:42px;
+  padding:0 16px;font-size:14.5px;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .hapur{animation:none}
+  .hapur__pik{animation:none}
+}

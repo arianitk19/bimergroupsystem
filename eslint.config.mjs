@@ -12,7 +12,8 @@ export default [
         window: "readonly", document: "readonly", navigator: "readonly",
         localStorage: "readonly", location: "readonly", console: "readonly",
         fetch: "readonly", crypto: "readonly", setTimeout: "readonly",
-        clearTimeout: "readonly", setInterval: "readonly", Blob: "readonly",
+        clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly",
+        Blob: "readonly",
         URL: "readonly", Response: "readonly", Event: "readonly",
         CustomEvent: "readonly", FormData: "readonly", Intl: "readonly",
         DecompressionStream: "readonly", TextEncoder: "readonly",
@@ -24,9 +25,6 @@ export default [
       }
     },
     rules: {
-      // Kapi me 16.12.2026 nje const qe mbulonte nje funksion te modulit:
-      // emri bllokohej per gjithe bllokun dhe thirrja me siper plaste me
-      // ReferenceError. Pa kete rregull, deshtimi ishte krejt i heshtur.
       "no-use-before-define": ["error", { functions: false, variables: true }],
 
       "no-undef": "error",

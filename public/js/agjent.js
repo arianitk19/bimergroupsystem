@@ -187,7 +187,8 @@ async function viewDita(planId) {
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
-    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>`;
+    <div id="out"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div></div>
+    <div class="hapur" id="hapur" role="status" hidden></div>`;
 
   el('#shto').addEventListener('click', sheetShtoPike);
   /* Butoni duket i ndezur kur renditja eshte e hapur, pra kushdo e shtyp
@@ -246,6 +247,83 @@ async function ngarko(planId) {
   const rajon = p.territories?.regions?.name;
   el('#pMeta').textContent = [terr, rajon].filter(Boolean).join(' · ') + ' — ' + sot();
   vizato();
+}
+
+/* ===================================================================
+   Shiriti i vizitës së hapur
+   ------------------------------------------------------------------
+   Agjentja shtyp Check-in, hyn ne dyqan, flet njezet minuta — dhe kur del,
+   rreshti i saj eshte diku mes dyzet e nëntë te tjereve. Duhej ta gjente
+   perseri me rreshqitje ose me kerkim, çdo here.
+
+   Tani, sa kohe nje vizite eshte e hapur, shiriti rri poshte ne ekran: emri
+   i pikes, sa minuta kane kaluar, dhe mbyllja me nje prekje. Prekja e emrit
+   te çon te rreshti. Kur nuk ka vizite te hapur, shiriti nuk ekziston.
+   =================================================================== */
+let kohaHapur = null;     // {visitId, nisi}
+let oraShiritit = null;
+
+function minutat(nisi) {
+  const m = Math.max(0, Math.round((Date.now() - nisi) / 60000));
+  if (m < 60) return m + ' min';
+  return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+}
+
+function shiritiHapur() {
+  const nyja = el('#hapur');
+  if (!nyja) return;
+  const r = rreshtat.find(x => x.open_visit_id);
+
+  if (!r) {
+    nyja.hidden = true;
+    nyja.innerHTML = '';
+    kohaHapur = null;
+    if (oraShiritit) { clearInterval(oraShiritit); oraShiritit = null; }
+    return;
+  }
+
+  const kohe = kohaHapur && kohaHapur.visitId === r.open_visit_id
+    ? minutat(kohaHapur.nisi) : '…';
+  nyja.hidden = false;
+  nyja.innerHTML = `
+    <button class="hapur__ku" type="button" data-shko="${r.client_id}">
+      <span class="hapur__pik" aria-hidden="true"></span>
+      <span class="hapur__emri">${escapeHtml(r.name || '')}</span>
+      <span class="hapur__koha">${kohe}</span>
+    </button>
+    <button class="btn hapur__mbyll" type="button"
+      data-out="${r.open_visit_id}" data-c="${r.client_id}">Mbyll vizitën</button>`;
+
+  nyja.querySelector('[data-shko]').addEventListener('click', () => {
+    const rr = el('#out').querySelector(`[data-c="${r.client_id}"]`);
+    const rreshti = rr ? rr.closest('.row') : null;
+    if (rreshti) rreshti.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  nyja.querySelector('[data-out]').addEventListener('click',
+    () => sheetCheckOut(r.open_visit_id, r.client_id));
+
+  /* Ora e nisjes merret nje here per vizite. Nuk vjen me listen e dites —
+     RPC-ja kthen vetem id-ne e vizites se hapur — por nje pyetje e vetme per
+     nje rresht nuk kushton, dhe e ben koken e shiritit te vertete. */
+  if (!kohaHapur || kohaHapur.visitId !== r.open_visit_id) {
+    kohaHapur = { visitId: r.open_visit_id, nisi: Date.now() };
+    sb.from('visits').select('check_in_at').eq('id', r.open_visit_id).maybeSingle()
+      .then(({ data }) => {
+        if (!data || !data.check_in_at) return;
+        if (!kohaHapur || kohaHapur.visitId !== r.open_visit_id) return;
+        kohaHapur.nisi = new Date(data.check_in_at).getTime();
+        const q = nyja.querySelector('.hapur__koha');
+        if (q) q.textContent = minutat(kohaHapur.nisi);
+      })
+      .catch(() => { /* pa ore: shiriti punon njesoj */ });
+  }
+
+  if (!oraShiritit) {
+    oraShiritit = setInterval(() => {
+      const q = nyja.querySelector('.hapur__koha');
+      if (q && kohaHapur) q.textContent = minutat(kohaHapur.nisi);
+    }, 30000);
+  }
 }
 
 function vizato() {
@@ -317,6 +395,7 @@ function vizato() {
   }
   out.innerHTML = html + '</ul>';
   listaEre = false;
+  shiritiHapur();
   uVizatua = Date.now();
 
   out.querySelectorAll('.row__body').forEach(b => {
