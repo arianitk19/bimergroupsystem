@@ -34,6 +34,9 @@ let uVizatua = 0;
    funksione me poshte, dhe nje deklarate nen perdorimin ishte pikerisht
    gabimi qe na kushtoi nje ekran bosh me pare ne kete dosje. */
 let listaEre = false;
+/* Nxitesi i lokacioneve: kur eshte i ndezur, lista tregon vetem pikat pa
+   koordinate. Fiket vete kur nuk mbetet asnje. */
+let vetemPaLok = false;
 const FRENIM = 400;
 
 /* ------------------------------------------------------------ ndihmes */
@@ -224,6 +227,7 @@ async function ngarko(planId) {
      check-in-it nuk duhet ta rikthejë te gjithe listen ne levizje — ajo do
      te ishte zhurme, dhe do ta fshihte pikerisht rreshtin qe sapo ndryshoi. */
   listaEre = true;
+  vetemPaLok = false;
   if (!onBack) { try { localStorage.setItem(PLANI_KEY, planId); } catch (_) {} }
 
   const [{ data: p, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
@@ -329,7 +333,9 @@ function shiritiHapur() {
 function vizato() {
   const out = el('#out');
   const f = filtri.trim().toLowerCase();
-  const lista = f ? rreshtat.filter(r => (r.name || '').toLowerCase().includes(f)) : rreshtat;
+  let lista = f ? rreshtat.filter(r => (r.name || '').toLowerCase().includes(f)) : rreshtat;
+  /* Nxitesi: shfaq vetem pikat qe ende s'kane lokacion. */
+  if (vetemPaLok) lista = lista.filter(r => r.latitude == null || r.longitude == null);
 
   const bere = rreshtat.filter(r => r.done_today).length;
   el('#pFill').style.width = rreshtat.length ? (bere / rreshtat.length * 100) + '%' : '0';
@@ -341,9 +347,24 @@ function vizato() {
      koka nuk e tregonte me kurre se per cilen dite ishte plani. Tani çdo
      pjese ka vendin e vet dhe asgje nuk rilexohet nga ekrani. */
   const paLokN = rreshtat.filter(r => r.latitude == null || r.longitude == null).length;
+  /* Me pare ky ishte nje rresht i qete qe vetem numeronte. Tani eshte buton:
+     agjentja sheh sa pika i mbeten pa lokacion, i veçon me nje prekje, dhe i
+     mbyll ato te parat. Numri bie vete sa here nje check-in e mbjell nje
+     koordinate — pra nxitesi zhduket kur puna mbaron, dhe kjo eshte e gjithe
+     ideja e tij. */
   const lok = el('#pLok');
-  lok.textContent = paLokN === 1 ? '1 pikë pa lokacion' : paLokN + ' pika pa lokacion';
-  lok.hidden = !paLokN;
+  if (!paLokN) {
+    lok.hidden = true;
+    lok.innerHTML = '';
+    if (vetemPaLok) { vetemPaLok = false; }
+  } else {
+    lok.hidden = false;
+    const fjala = paLokN === 1 ? '1 pikë pa lokacion' : paLokN + ' pika pa lokacion';
+    lok.innerHTML = `<button class="nxit${vetemPaLok ? ' nxit--on' : ''}" type="button"
+      id="pLokBtn" aria-pressed="${vetemPaLok}">${escapeHtml(fjala)}${
+        vetemPaLok ? ' · shfaq të gjitha' : ''}</button>`;
+    el('#pLokBtn').addEventListener('click', () => { vetemPaLok = !vetemPaLok; vizato(); });
+  }
 
   if (!lista.length) {
     out.innerHTML = `<p class="empty">${f ? 'Asnjë pikë nuk përputhet.' : 'Ky plan nuk ka pika.'}</p>`;
