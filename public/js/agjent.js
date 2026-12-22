@@ -416,7 +416,14 @@ function vizato() {
           ? `<button class="act act--out" data-out="${r.open_visit_id}" data-c="${r.client_id}">Mbyll vizitën</button>`
           : r.done_today
             ? '<span class="tag">✓ vizituar sot</span>'
-            : `<button class="act act--hyn" data-in="${r.client_id}">Fillo vizitën</button>`}
+            /* Te nje pike me bashkepunim te nderprere butoni e humb ngjyren e
+               markes. Pa kete, rreshti thoshte dy gjera kunder njera-tjetres:
+               nje rresht i vogel i kuq "mos shko", dhe mbi te butoni me i madh
+               dhe i vetmi i ngjyrosur ne gjithe rreshtin qe thoshte "shko".
+               Syri shkon te butoni. Agjenti ende mund ta prese — vendimi mbetet
+               i tij — por sistemi nuk e fton me aty. */
+            : `<button class="act${r.cooperation_status === 'nderprere' ? '' : ' act--hyn'}"
+                 data-in="${r.client_id}">Fillo vizitën</button>`}
       </span>
     </li>`;
   }

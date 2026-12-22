@@ -66,6 +66,11 @@ for t in supabase/tests/0[1-9]*.sql; do
   #    "Gjithçka kaloi". Nje suite qe e fsheh deshtimin eshte me keq se
   #    asnje suite, sepse mbi te ndertohet besimi.
   #
+  # Konventa e emrave: shkronje plus shifra, asgje tjeter — S16, K6, M3.
+  # Nje emer si "K2b" ekzekutohet por nuk shfaqet, sepse shkronja pas numrit
+  # nuk perputhet me shabllonin, dhe atehere testi humbet ne heshtje
+  # pikerisht si me poshte. Kjo u has duke shkruar testet e komenteve.
+  #
   # 2) [0-9]? lejonte vetem nje shifer pas shkronjes, pra çdo test nga
   #    numri 10 e tutje nuk shfaqej fare ne dalje. S10 deri S19 ekzistonin
   #    dhe ekzekutoheshin, por askush nuk i shihte.

@@ -129,4 +129,87 @@ select case when (select location_consent_at from profiles where id = auth.uid()
             then 'S19 ok: pelqimi mbeti vetem i atij qe e dha'
             else 'S19 DESHTOI: u shenua edhe te tjetri' end;
 
+-- K1-K5: komentet me gjurme. Pika qe provohet me me kujdes eshte K4:
+-- gjurma duhet te mbahet edhe kur dikush shkruan drejt ne tabele, jo
+-- vetem kur perdoret funksioni. Nje histori qe varet nga mbajtja mend e
+-- programuesit nuk eshte histori.
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+
+do $kom$
+declare
+  k_imi   uuid := gen_random_uuid();
+  k_vjeter uuid := gen_random_uuid();
+  v_klient uuid;
+  n       int;
+  teksti  text;
+  ora     timestamptz;
+begin
+  select client_id into v_klient from public.route_plan_clients
+   where removed_at is null limit 1;
+
+  insert into public.visit_comments (id, client_id, profile_id, author_role, body)
+  values (k_imi, v_klient, auth.uid(), 'agjent', 'teksti i pare'),
+         (k_vjeter, v_klient, auth.uid(), 'agjent', 'i djeshem');
+  update public.visit_comments set created_at = now() - interval '2 days'
+   where id = k_vjeter;
+
+  -- K1: ndryshimi i vet, brenda dites
+  perform public.ndrysho_komentin(k_imi, 'teksti i dyte');
+  select body, edited_at into teksti, ora from public.visit_comments where id = k_imi;
+  if teksti <> 'teksti i dyte' or ora is null then
+    raise exception 'K1 DESHTOI: teksti=%, edited_at=%', teksti, ora;
+  end if;
+  raise notice 'K1 ok: agjenti e ndryshoi komentin e vet te sotem';
+
+  -- K2: teksti i vjeter u ruajt. Lexohet si super admin, sepse RLS-ja e
+  -- historise nuk ia jep agjentit — dhe kjo eshte e drejte: agjenti nuk
+  -- duhet te kontrolloje se çfare ruhet mbi ndryshimet e veta.
+  --
+  -- "is distinct from" ne vend te "<>" nuk eshte hollesi stili. Me "<>",
+  -- nje select qe kthen NULL — pikerisht ajo qe ndodh kur RLS e bllokon —
+  -- e ben krahasimin NULL, dega e deshtimit nuk hyn, dhe testi shkruan
+  -- "ok" pa pare asgje. Kjo ndodhi vertet ketu heren e pare.
+  perform set_config('request.jwt.claim.sub', '55555555-5555-4555-8555-555555555555', true);
+  select body into teksti from public.visit_comment_history where comment_id = k_imi;
+  if teksti is distinct from 'teksti i pare' then
+    raise exception 'K2 DESHTOI: historia mban "%" (NULL = nuk u lexua dot)', teksti;
+  end if;
+  raise notice 'K2 ok: teksti i pare u ruajt dhe lexohet nga drejtuesi';
+
+  -- K6: agjenti NUK e lexon dot historine e vet
+  perform set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+  select count(*) into n from public.visit_comment_history where comment_id = k_imi;
+  if n <> 0 then
+    raise exception 'K6 DESHTOI: agjenti pa % rreshta historie', n;
+  end if;
+  raise notice 'K6 ok: agjenti nuk e lexon historine e ndryshimeve te veta';
+
+  -- K3: komenti i nje dite te kaluar nuk ndryshohet
+  begin
+    perform public.ndrysho_komentin(k_vjeter, 'provoj ta ndryshoj');
+    raise exception 'K3 DESHTOI: u ndryshua nje koment i dites se kaluar';
+  exception when insufficient_privilege then
+    raise notice 'K3 ok: komenti i dites se kaluar nuk u ndryshua';
+  end;
+
+  -- K4: shkrimi i drejtperdrejte ne tabele e le gjithsesi gjurmen
+  update public.visit_comments set body = 'teksti i trete' where id = k_imi;
+  perform set_config('request.jwt.claim.sub', '55555555-5555-4555-8555-555555555555', true);
+  select count(*) into n from public.visit_comment_history where comment_id = k_imi;
+  perform set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+  if n <> 2 then
+    raise exception 'K4 DESHTOI: historia ka % rreshta, prisja 2 — gjurma u anashkalua', n;
+  end if;
+  raise notice 'K4 ok: gjurma mbahet edhe kur shkruhet drejt ne tabele';
+
+  -- K5: teksti bosh nuk pranohet
+  begin
+    perform public.ndrysho_komentin(k_imi, '   ');
+    raise exception 'K5 DESHTOI: u pranua koment bosh';
+  exception when others then
+    if sqlstate = 'P0001' and sqlerrm like 'K5 DESHTOI%' then raise; end if;
+    raise notice 'K5 ok: komenti bosh u refuzua';
+  end;
+end $kom$;
+
 rollback;
