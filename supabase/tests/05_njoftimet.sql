@@ -203,4 +203,57 @@ begin
   raise notice 'O5 ok: permbledhja shkon te ai qe punoi, jo te ai qe s''doli';
 end $or$;
 
+-- ============================== plani i mbyllur: rruga qe asnje test nuk e prekte
+-- Trigger-i i planit te mbyllur ndizet vetem kur mbyllet vizita e FUNDIT e
+-- nje plani. Asnje test nuk e mbaronte nje plan te tere, prandaj nje emer
+-- kolone i gabuar brenda tij (rp.name, qe nuk ekziston) do te kishte dale
+-- vetem ne terren — duke i bllokuar agjentit check-out-in e dites. Ky test
+-- e ndez ate rruge me qellim.
+do $pl$
+declare
+  v_terr uuid; v_plan uuid; v_k1 uuid; v_k2 uuid;
+  v_v1 uuid := gen_random_uuid(); v_v2 uuid := gen_random_uuid();
+  n int;
+begin
+  select id into v_terr from public.territories limit 1;
+  insert into public.route_plans (territory_id, original_title, slug, sheet_order)
+  values (v_terr, 'Plan prove i mbylljes', 'plan-prove-mbylljes-' || gen_random_uuid()::text, 99)
+  returning id into v_plan;
+
+  select id into v_k1 from public.clients limit 1;
+  select id into v_k2 from public.clients offset 1 limit 1;
+  insert into public.route_plan_clients (route_plan_id, client_id, display_order)
+  values (v_plan, v_k1, 1), (v_plan, v_k2, 2);
+
+  delete from public.notifications;
+
+  -- Vizita e pare: plani ende nuk ka mbaruar
+  insert into public.visits (id, client_id, route_plan_id, profile_id, actor_role,
+                             status, check_in_at)
+  values (v_v1, v_k1, v_plan, '11111111-1111-4111-8111-111111111111', 'agjent',
+          'ne_proces', now() - interval '10 minutes');
+  update public.visits set status='perfunduar', check_out_at=now() where id = v_v1;
+
+  select count(*) into n from public.notifications where kind = 'plani_u_mbyll';
+  if n <> 0 then raise exception 'P1 DESHTOI: plani u quajt i mbyllur me nje pike pa vizituar'; end if;
+  raise notice 'P1 ok: plani nuk quhet i mbyllur derisa te mbarojne te gjitha pikat';
+
+  -- Vizita e dyte: tani plani mbaroi
+  insert into public.visits (id, client_id, route_plan_id, profile_id, actor_role,
+                             status, check_in_at)
+  values (v_v2, v_k2, v_plan, '11111111-1111-4111-8111-111111111111', 'agjent',
+          'ne_proces', now() - interval '5 minutes');
+  update public.visits set status='perfunduar', check_out_at=now() where id = v_v2;
+
+  select count(*) into n from public.notifications where kind = 'plani_u_mbyll';
+  if n < 1 then raise exception 'P2 DESHTOI: plani mbaroi por askush nuk u lajmerua'; end if;
+  raise notice 'P2 ok: mbyllja e pikes se fundit lajmeron drejtuesit';
+
+  -- Teksti duhet te permbaje emrin e vertete te planit, jo nje gabim kolone.
+  select count(*) into n from public.notifications
+   where kind = 'plani_u_mbyll' and body like '%Plan prove i mbylljes%';
+  if n < 1 then raise exception 'P3 DESHTOI: teksti nuk e mban emrin e planit'; end if;
+  raise notice 'P3 ok: njoftimi e emeron planin me emrin e tij te vertete';
+end $pl$;
+
 rollback;

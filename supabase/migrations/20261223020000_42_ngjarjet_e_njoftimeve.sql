@@ -132,7 +132,12 @@ begin
 
   if v_mbeten > 0 then return new; end if;
 
-  select rp.name into v_plani from public.route_plans rp where rp.id = new.route_plan_id;
+  -- original_title, jo name: tabela route_plans nuk ka kolone `name`, dhe
+  -- nje gabim ketu nuk do te dukej ne asnje test qe nuk e mbaron nje plan
+  -- te tere — do te dilte ne terren, duke i bllokuar agjentit check-out-in
+  -- e vizites se fundit te dites.
+  select rp.original_title into v_plani
+    from public.route_plans rp where rp.id = new.route_plan_id;
   select coalesce(p.first_name, p.username) into v_agjenti
     from public.profiles p where p.id = new.profile_id;
 
