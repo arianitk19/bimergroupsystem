@@ -10,3 +10,7 @@ __pycache__/
 *.pyc
 
 public/js/core/config.js
+
+# Çelesi privat VAPID, i dorezuar nje here dhe i fshire menjehere pas.
+# Nese hyn ne git, çdo kopje e depos e mban pergjithmone.
+*.vapid-privat.txt
