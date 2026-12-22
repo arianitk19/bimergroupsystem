@@ -121,4 +121,116 @@ begin
   raise notice 'D14 ok: raporti javor sipas personit kthen te dhena';
 end $dita$;
 
+-- =================================================== rajoni i menaxheres
+-- Njomza mund t'i caktoje nje menaxhereje nje rajon "shtepie" per raportet.
+-- Ai caktim NUK duhet t'ia ngushtoje qasjen: rregulli i rolit duhet te
+-- mbetet mbi te. Kjo provohet sepse pa te, nje veprim krejt i zakonshem i
+-- administratores — caktimi i nje rajoni — do ta kthente menaxheren nga
+-- mbuluese e kater terreneve ne mbuluese e njerit, pa asnje shenje.
+do $rm$
+declare para int; pas int; v_rajon uuid;
+begin
+  perform set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',true);
+  select count(*) into para from public.route_plans;
+
+  perform set_config('request.jwt.claim.sub','55555555-5555-4555-8555-555555555555',true);
+  select id into v_rajon from public.regions where name = 'Prishtina';
+  update public.profiles set region_id = v_rajon
+   where id = '44444444-4444-4444-8444-444444444444';
+
+  perform set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',true);
+  select count(*) into pas from public.route_plans;
+
+  if pas <> para then
+    raise exception 'R1 DESHTOI: pas caktimit te rajonit menaxherja sheh % plane nga % qe shihte', pas, para;
+  end if;
+  raise notice 'R1 ok: caktimi i rajonit nuk ia ngushton qasjen (% plane para dhe pas)', para;
+
+  -- Dhe agjenti, qe e merr qasjen PIKERISHT nga rajoni, duhet te mbetet i kufizuar.
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  select count(*) into pas from public.route_plans;
+  if pas >= para then
+    raise exception 'R2 DESHTOI: agjenti sheh % plane, sa menaxherja', pas;
+  end if;
+  raise notice 'R2 ok: agjenti mbetet brenda rajonit te vet (% plane)', pas;
+end $rm$;
+
+-- ============================================ kater distributore, jo nje
+-- Plani i llogarive permban kater distributore: Ali, Diar, Egzon, Qamil.
+-- Nje porosi e re duhet t'u shkoje te gjitheve — kush eshte i lire e merr
+-- persiper. Kjo provohet sepse nje trigger i shkruar per nje distributor
+-- te vetem do te dukej i sakte derisa te punesohej i dyti, dhe atehere
+-- gjysma e porosive do te mbeteshin pa u pare nga askush.
+do $dist$
+declare
+  v_k uuid; v_plan uuid; v_viz uuid := gen_random_uuid();
+  n int; sa_dist int;
+begin
+  -- Tre distributore te tjere, si ne plan. Futja behet si pronar sepse RLS
+  -- nuk i lejon perdoruesit te krijojne profile — dhe ajo eshte e drejte:
+  -- llogarite i krijon vetem administratorja permes Edge Function-it.
+  -- Krijohen si perdorues te vertete, jo si rreshta profili: profiles.id
+  -- varet nga auth.users, dhe trigeri e ndertoje vete profilin. Nje test qe
+  -- e anashkalon ate rruge nuk provon ate qe ndodh vertet.
+  reset role;
+  insert into auth.users (id, email, raw_user_meta_data) values
+    (gen_random_uuid(), 'diar@bimergroup.local',
+     '{"username":"diar","first_name":"Diar","role":"distributor"}'),
+    (gen_random_uuid(), 'egzon@bimergroup.local',
+     '{"username":"egzon","first_name":"Egzon","role":"distributor"}'),
+    (gen_random_uuid(), 'qamil@bimergroup.local',
+     '{"username":"qamil","first_name":"Qamil","role":"distributor"}');
+  select count(*) into sa_dist from public.profiles
+   where role = 'distributor' and is_active;
+  if sa_dist <> 4 then raise exception 'T1 DESHTOI: ka % distributore, prisja 4', sa_dist; end if;
+  raise notice 'T1 ok: sistemi mban % distributore', sa_dist;
+  set local role authenticated;
+
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  select rpc.client_id, rpc.route_plan_id into v_k, v_plan
+    from public.route_plan_clients rpc where rpc.removed_at is null limit 1;
+
+  reset role; delete from public.notifications; set local role authenticated;
+  insert into public.visits (id, client_id, route_plan_id, profile_id, actor_role,
+                             status, check_in_at, check_out_at)
+  values (v_viz, v_k, v_plan, auth.uid(), 'agjent', 'perfunduar',
+          now() - interval '15 minutes', now());
+  insert into public.orders (visit_id, client_id, created_by)
+  values (v_viz, v_k, auth.uid());
+
+  -- Numerimi behet si pronar: njoftimet u perkasin distributoreve, dhe
+  -- agjenti nuk i sheh. Nje numerim nga identiteti i gabuar kthen zero dhe
+  -- e ben testin te deshtoje duke provuar se RLS-ja punon.
+  reset role;
+  select count(*) into n from public.notifications where kind = 'porosi_e_re';
+  set local role authenticated;
+  if n <> 4 then
+    raise exception 'T2 DESHTOI: u shkruan % njoftime, jo 4 — nje distributor mbetet pa e pare porosine', n;
+  end if;
+  raise notice 'T2 ok: porosia u shkon te kater distributoreve';
+
+  -- Dhe asnje prej tyre nuk shkon te agjenti qe e shkroi
+  reset role;
+  select count(*) into n from public.notifications
+   where kind = 'porosi_e_re' and profile_id = '11111111-1111-4111-8111-111111111111';
+  set local role authenticated;
+  if n <> 0 then raise exception 'T3 DESHTOI: agjenti u lajmerua per porosine e vet'; end if;
+  raise notice 'T3 ok: agjenti nuk lajmerohet per porosine e vet';
+
+  -- Nje distributor i çaktivizuar nuk merr me
+  -- Çaktivizimi behet si administratore: nje trigger e ndalon kedo tjeter
+  -- ta prekë statusin, dhe ajo mbrojtje duhet te mbetet e ndezur edhe ne test.
+  perform set_config('request.jwt.claim.sub','55555555-5555-4555-8555-555555555555',true);
+  update public.profiles set is_active = false where username = 'qamil';
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  reset role; delete from public.notifications; set local role authenticated;
+  insert into public.orders (visit_id, client_id, created_by)
+  values (v_viz, v_k, auth.uid());
+  reset role;
+  select count(*) into n from public.notifications where kind = 'porosi_e_re';
+  set local role authenticated;
+  if n <> 3 then raise exception 'T4 DESHTOI: u shkruan % njoftime pas çaktivizimit', n; end if;
+  raise notice 'T4 ok: distributori i çaktivizuar nuk merr me njoftime';
+end $dist$;
+
 rollback;
