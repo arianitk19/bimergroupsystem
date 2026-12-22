@@ -5,6 +5,7 @@ import { registerSW } from './core/pwa.js';
 import { lidhTemen } from './core/tema.js';
 import { sa as saNeRadhe, degjo as degjoRadhen } from './core/radha.js';
 import { gjendja, kerkoLejen, degjoRiperteritjen } from './core/njoftimet.js';
+import * as Instalo from './core/instalo.js';
 import { renderAgjent } from './agjent.js';
 import { renderMenaxher } from './menaxher.js';
 import { renderDistributor } from './distributor.js';
@@ -17,6 +18,9 @@ const HASH = {
 registerSW();
 lidhTemen();
 matKoken();
+/* Kapet heret: nese ngjarja le te kaloje, Chrome e harron dhe
+   butoni i shtimit nuk ka me çfare te hape. */
+Instalo.nis();
 
 /* ===================================================================
    Lartësia e kokës matet nga vetë koka
@@ -210,25 +214,47 @@ const NJFT_HESHTUR = 'bimer.njoftimet.heshtur';
 function ftesaENjoftimeve() {
   const kuti = el('#njft');
   if (!kuti) return;
-  const g = gjendja();
 
   let heshtur = false;
   try { heshtur = localStorage.getItem(NJFT_HESHTUR) === '1'; } catch (_) { /* pa kujtese */ }
+  if (heshtur) { kuti.hidden = true; return; }
 
-  if (g === 'i-lejuar' || g === 'pa-mbeshtetje' || g === 'i-bllokuar' || heshtur) {
+  const inst = Instalo.gjendja();
+  const njft = gjendja();
+
+  /* Shkalla ka nje rend te detyruar, jo nje preference: ne iPhone njoftimet
+     nuk punojne fare derisa aplikacioni te hapet nga Home Screen. Po ta
+     pyesnim per njoftime perpara, agjenti do te jepte lejen, nuk do te
+     merrte asgje, dhe nuk do ta merrte vesh kurre pse. */
+  let teksti, veprimi = null;
+
+  if (inst === 'me-buton') {
+    teksti  = 'Shtoje Bimer-in në ekranin kryesor — hapet si aplikacion dhe punon edhe pa internet.';
+    veprimi = { etiketa: 'Shto', bej: async () => {
+      const u = await Instalo.instalo();
+      if (!u) throw new Error('Nuk u shtua. Mund ta provosh përsëri më vonë.');
+      return 'U shtua në ekranin kryesor.';
+    } };
+  } else if (inst === 'me-dore-ios') {
+    teksti = 'Për njoftime, shtoje në Home Screen: prek butonin e ndarjes poshtë, '
+           + 'zgjidh "Add to Home Screen", pastaj hape prej andej.';
+  } else if (njft === 'pa-vendosur') {
+    teksti  = 'Dëshiron njoftime për planin e ditës dhe vizitat e hapura?';
+    veprimi = { etiketa: 'Po, lejo', bej: async () => {
+      await kerkoLejen();
+      degjoRiperteritjen();
+      return 'Njoftimet u aktivizuan.';
+    } };
+  } else {
     kuti.hidden = true;
-    if (g === 'i-lejuar') degjoRiperteritjen();
+    if (njft === 'i-lejuar') degjoRiperteritjen();
     return;
   }
 
-  const teksti = g === 'duhet-home-screen'
-    ? 'Për njoftime në iPhone, shto aplikacionin në Home Screen dhe hape prej andej.'
-    : 'Dëshiron njoftime për planin e ditës dhe vizitat e hapura?';
-
   kuti.hidden = false;
   kuti.innerHTML = `<span class="njft__tekst">${escapeHtml(teksti)}</span>
-    ${g === 'duhet-home-screen' ? '' : '<button class="njft__po" id="njftPo" type="button">Po, lejo</button>'}
-    <button class="njft__jo" id="njftJo" type="button" aria-label="Mbyll">Jo tani</button>`;
+    ${veprimi ? `<button class="njft__po" id="njftPo" type="button">${escapeHtml(veprimi.etiketa)}</button>` : ''}
+    <button class="njft__jo" id="njftJo" type="button">Jo tani</button>`;
 
   const mbyll = () => {
     try { localStorage.setItem(NJFT_HESHTUR, '1'); } catch (_) { /* pa kujtese */ }
@@ -237,16 +263,16 @@ function ftesaENjoftimeve() {
   el('#njftJo').addEventListener('click', mbyll);
 
   const po = el('#njftPo');
-  if (po) po.addEventListener('click', async () => {
-    setBusy(po, true, 'Po pyes…');
+  if (po && veprimi) po.addEventListener('click', async () => {
+    setBusy(po, true, 'Një çast…');
     try {
-      await kerkoLejen();
-      kuti.innerHTML = '<span class="njft__tekst">Njoftimet u aktivizuan.</span>';
-      setTimeout(() => { kuti.hidden = true; }, 2400);
-      degjoRiperteritjen();
+      const mesazhi = await veprimi.bej();
+      kuti.innerHTML = `<span class="njft__tekst">${escapeHtml(mesazhi)}</span>`;
+      /* Pas shtimit vjen hapi tjeter i shkalles — njoftimet. */
+      setTimeout(() => { kuti.hidden = true; ftesaENjoftimeve(); }, 2200);
     } catch (err) {
-      setBusy(po, false, 'Po, lejo');
-      kuti.innerHTML = `<span class="njft__tekst">${escapeHtml(err.message || 'Njoftimet nuk u aktivizuan.')}</span>
+      setBusy(po, false, veprimi.etiketa);
+      kuti.innerHTML = `<span class="njft__tekst">${escapeHtml(err.message || 'Nuk u krye.')}</span>
         <button class="njft__jo" id="njftJo2" type="button">Mirë</button>`;
       el('#njftJo2').addEventListener('click', mbyll);
     }
