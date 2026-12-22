@@ -410,7 +410,7 @@ function vizato() {
           ? `<button class="act act--out" data-out="${r.open_visit_id}" data-c="${r.client_id}">Check-out</button>`
           : r.done_today
             ? '<span class="tag">✓ vizituar sot</span>'
-            : `<button class="act" data-in="${r.client_id}">Check-in</button>`}
+            : `<button class="act act--hyn" data-in="${r.client_id}">Check-in</button>`}
       </span>
     </li>`;
   }

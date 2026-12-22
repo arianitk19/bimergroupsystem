@@ -22,6 +22,7 @@
   --sky:#80c2da;        /* e kalterta e logos */
   --sky-wash:#eaf5fa;
   --sky-ink:#1c5c76;    /* e kalterta e lexueshme mbi te bardhe */
+  --sky-on:#ffffff;     /* teksti mbi mbushjen e markes */
   --done:#487a5d;
   --open:#a97527;
   --stopped:#9c4a40;
@@ -222,16 +223,27 @@ a{color:var(--sky-ink)}
 .bar__swap:hover{border-color:var(--ink-mute);color:var(--ink);background:var(--mist)}
 .bar__swap:active{transform:scale(.97)}
 .bar__meta{margin-top:3px;font-size:13px;color:var(--ink-mute)}
-.bar__bar{margin-top:10px;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+/* Shiriti i dites eshte numri qe agjentja e shikon me shpesh ne gjithe
+   sistemin. Ishte 2px i holle dhe i gjelber — pra as nuk lexohej, as nuk
+   kishte lidhje me marken. Tani eshte 6px dhe mban ngjyren e logos: e
+   vetmja gje e ngjyrosur ne ekranin e agjentit, qe te mos konkurroje me
+   asgje tjeter. */
+.bar__bar{margin-top:10px;height:6px;border-radius:999px;background:var(--line);overflow:hidden}
 /* Numri rri ne fund te shiritit qe e thote: nje shirit 12% i mbushur nuk
    lexohet dot si "2 nga 52", dhe ajo fraze, e ngjitur pas dates me nje
    vize, e thyente rreshtin ne dy. Bashke, lexohen me nje veshtrim. */
 .bar__prg{display:flex;align-items:center;gap:10px;margin-top:10px}
 .bar__prg .bar__bar{flex:1;margin-top:0}
-.bar__num{flex:none;font-size:12.5px;font-weight:600;
-  font-variant-numeric:tabular-nums;color:var(--ink-mute)}
+.bar__num{flex:none;font-size:13.5px;font-weight:600;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
 .bar__nen{margin-top:6px;font-size:12.5px;color:var(--ink-mute)}
-.bar__fill{height:100%;background:var(--done);transition:width .25s}
+/* display:block nuk eshte zbukurim. Mbushja eshte nje <span>, pra inline,
+   dhe gjeresia nuk zbatohet fare te elementet inline: e matur, ishte 0px e
+   gjere dhe 0px e larte kur duhej 59px. Pra shiriti i progresit nuk kishte
+   vizatuar kurre asgje — agjenti shihte nje vije bosh dhe besonte se ajo
+   tregonte ecurine e dites. U gjet duke e pare pamjen, jo duke lexuar kodin. */
+.bar__fill{display:block;height:100%;border-radius:999px;background:var(--sky-ink);
+  transition:width .3s cubic-bezier(.4,0,.2,1)}
 
 .srch{position:relative;margin-top:11px}
 .srch input{
@@ -273,6 +285,10 @@ a{color:var(--sky-ink)}
 }
 .act:hover{border-color:var(--ink);background:var(--mist)}
 .act:disabled{opacity:.5;cursor:default}
+/* Check-in ishte i bardhe me kufi gri — pra veprimi me i rendesishem i
+   agjentit dukej si nje buton dytesor. Tani e mban ngjyren e markes. */
+.act--hyn{background:var(--sky-ink);border-color:var(--sky-ink);color:var(--sky-on);font-weight:600}
+.act--hyn:hover{filter:brightness(1.08)}
 .act--out{background:var(--open);border-color:var(--open);color:#fff}
 .act--out:hover{background:var(--open);filter:brightness(.94)}
 .act--quiet{background:none;color:var(--ink-soft);border-color:var(--line)}
@@ -436,7 +452,7 @@ a{color:var(--sky-ink)}
   flex:1;min-height:36px;border:0;border-radius:8px;background:none;
   font:inherit;font-size:14px;color:var(--ink-mute);cursor:pointer;
 }
-.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink);font-weight:500;
+.tabs button[aria-selected="true"]{background:var(--paper);color:var(--sky-ink);font-weight:600;
   box-shadow:0 1px 2px rgba(36,36,31,.08)}
 
 .ord{padding:14px 0;border-bottom:1px solid var(--line)}
@@ -857,6 +873,7 @@ a{color:var(--sky-ink)}
 
     --sky-wash:#1d3742;
     --sky-ink:#9bd6ea;   /* #1c5c76 eshte i palexueshem mbi te erret */
+    --sky-on:#102830;    /* mbi te kalterten e ndritshme teksti duhet i erret */
 
     --done:#6fae88;
     --open:#d2a055;
@@ -1354,5 +1371,5 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   transition:border-color .16s ease,color .16s ease,background .16s ease;
 }
 .nxit:hover{border-color:var(--ink-mute);color:var(--ink)}
-.nxit--on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.nxit--on{background:var(--sky-ink);border-color:var(--sky-ink);color:var(--sky-on);font-weight:600}
 @media (prefers-reduced-motion:reduce){.nxit{transition:none}}
