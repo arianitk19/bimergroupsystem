@@ -26,7 +26,13 @@ const URL  = Deno.env.get("SUPABASE_URL")!;
 const KEY  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const PUB  = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const PRIV = Deno.env.get("VAPID_PRIVATE_KEY")!;
-const KONTAKTI = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@bimergroup.local";
+/* Kjo adrese shkon ne çdo kerkese push, ne krye te nenshkrimit. Sherbimet
+   e push-it — Google, Apple, Mozilla — e perdorin per te lajmeruar nese
+   diçka shkon keq nga ana jone: nje çeles i prishur, dergesa qe bllokohen,
+   nje kufi i tejkaluar. Pra nuk eshte formalitet: nese eshte e sajuar, ai
+   lajmerim nuk mberrin askund dhe problemi mesohet nga agjentet qe nuk po
+   marrin njoftime. */
+const KONTAKTI = Deno.env.get("VAPID_SUBJECT") ?? "mailto:info@bimergroup.com";
 const SEKRETI  = Deno.env.get("DERGUESI_SEKRET") ?? "";
 
 webpush.setVapidDetails(KONTAKTI, PUB, PRIV);
