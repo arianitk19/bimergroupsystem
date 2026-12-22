@@ -3,7 +3,7 @@
    kur ka lidhje — ndryshe nje version i vjeter do te ngelte i ngujuar ne
    telefonat e agjenteve pas çdo publikimi te ri.
    Te dhenat e Supabase-s nuk ruhen kurre. */
-const CACHE = 'bimer-shell-v44';
+const CACHE = 'bimer-shell-v45';
 
 const SHELL = [
   '/', '/index.html', '/app.html',
@@ -89,4 +89,60 @@ self.addEventListener('fetch', (e) => {
 
   // Fontet, logot, ikonat: nuk ndryshojne, merren nga cache.
   e.respondWith(cacheFirst(e.request));
+});
+
+/* ------------------------------------------------------------------ push
+   Njoftimi vjen i fshehur: sherbimi i push-it e sjell te enkriptuar dhe
+   vetem ky sherbyes e hap. Teksti nuk kalon ne asnje log dhe nuk ruhet
+   ketu — shfaqet dhe mbaron.
+
+   data.json() mund te deshtoje nese njoftimi vjen bosh ose i prishur, dhe
+   nje gabim brenda push-it e ben Chrome-in te shfaqe nje njoftim te vetin
+   "Kjo faqe u perditesua ne sfond" — gje qe agjenti do ta shihte si mesazh
+   te çuditshem nga sistemi. Prandaj kapet dhe shfaqet diçka e kuptueshme. */
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = {}; }
+  const titulli = d.title || 'Bimer Group';
+  const trupi   = d.body  || 'Ke një njoftim të ri.';
+  e.waitUntil(self.registration.showNotification(titulli, {
+    body: trupi,
+    icon: '/assets/icon-192.png',
+    badge: '/assets/icon-192.png',
+    lang: 'sq',
+    /* tag-u i bashkon njoftimet e te njejtit lloj: tri kujtesa per vizita
+       te hapura brenda nje ore duhet te jene nje rresht ne ekran, jo tre.
+       Pa te, agjenti meson t'i fshije pa i lexuar. */
+    tag: d.kind || 'bimer',
+    renotify: false,
+    data: { url: d.url || '/app.html' }
+  }));
+});
+
+/* Prekja e njoftimit: nese aplikacioni eshte tashme i hapur, sillet ne
+   plan te pare ne vend qe te hapet nje dritare e dyte. Nje agjent me dy
+   kopje te hapura do te shihte dy lista qe nuk dine per njera-tjetren. */
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const dest = (e.notification.data && e.notification.data.url) || '/app.html';
+  e.waitUntil((async () => {
+    const dritaret = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of dritaret) {
+      if (c.url.includes('/app.html')) {
+        await c.focus();
+        if ('navigate' in c && dest !== '/app.html') { try { await c.navigate(dest); } catch (_) { /* e hapur mjafton */ } }
+        return;
+      }
+    }
+    await self.clients.openWindow(dest);
+  })());
+});
+
+/* Sherbimi i push-it i nderron çelesat e pajisjes here pas here. Pa kete,
+   abonimi vdes ne heshtje dhe agjenti nuk merr me asgje pa e ditur pse. */
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil((async () => {
+    const dritaret = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of dritaret) c.postMessage({ lloji: 'ripërtëri-abonimin' });
+  })());
 });

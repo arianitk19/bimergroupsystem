@@ -1386,3 +1386,22 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   text-transform:uppercase;color:var(--ink-mute)}
 .pelq .btn{margin-top:26px}
 .pelq .alert{margin-top:18px}
+
+/* Ftesa per njoftime. Nje rresht nen koken, jo nje dritare mbi punen:
+   agjenti e hap aplikacionin per te pare planin e dites, dhe çdo gje qe
+   e mbulon ate meson te mbyllet pa u lexuar. */
+.njft{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px var(--pad);
+  background:var(--sky-wash);border-bottom:1px solid var(--line);
+}
+.njft__tekst{flex:1;min-width:150px;font-size:13.5px;line-height:1.4;color:var(--ink)}
+.njft__po,.njft__jo{
+  flex:none;min-height:34px;padding:0 13px;border-radius:8px;
+  font:inherit;font-size:13.5px;cursor:pointer;
+}
+.njft__po{background:var(--sky-ink);border:1px solid var(--sky-ink);
+  color:var(--sky-on);font-weight:600}
+.njft__jo{background:none;border:1px solid var(--line);color:var(--ink-mute)}
+.njft__jo:hover{color:var(--ink);border-color:var(--ink-mute)}
+@media (max-width:380px){ .njft{padding:10px 14px} }

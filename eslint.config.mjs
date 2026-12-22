@@ -12,7 +12,7 @@ export default [
         window: "readonly", document: "readonly", navigator: "readonly",
         localStorage: "readonly", location: "readonly", console: "readonly",
         fetch: "readonly", crypto: "readonly", setTimeout: "readonly",
-        clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly",
+        clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly", Notification: "readonly",
         Blob: "readonly",
         URL: "readonly", Response: "readonly", Event: "readonly",
         CustomEvent: "readonly", FormData: "readonly", Intl: "readonly",

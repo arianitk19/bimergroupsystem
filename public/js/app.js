@@ -4,6 +4,7 @@ import { el, setBusy, showAlert, hideAlert, escapeHtml} from './core/ui.js';
 import { registerSW } from './core/pwa.js';
 import { lidhTemen } from './core/tema.js';
 import { sa as saNeRadhe, degjo as degjoRadhen } from './core/radha.js';
+import { gjendja, kerkoLejen, degjoRiperteritjen } from './core/njoftimet.js';
 import { renderAgjent } from './agjent.js';
 import { renderMenaxher } from './menaxher.js';
 import { renderDistributor } from './distributor.js';
@@ -196,6 +197,62 @@ function viewConsent() {
 }
 
 
+
+/* ------------------------------------------------------- ftesa per njoftime
+   Leja kerkohet me nje prekje, kurre vete. Nje shfletues qe e sheh kerkesen
+   te ngrihet pa veprim te perdoruesit e bllokon ate pergjithmone per faqen,
+   dhe nje leje e bllokuar nuk kerkohet dot me nga kodi: agjenti do te mbetej
+   pa njoftime pa rruge kthimi perveç rregullimeve te shfletuesit, te cilat
+   nuk do t'i gjente. Prandaj nje rresht i qete, qe shfaqet nje here dhe del
+   nga rruga sapo vendoset. */
+const NJFT_HESHTUR = 'bimer.njoftimet.heshtur';
+
+function ftesaENjoftimeve() {
+  const kuti = el('#njft');
+  if (!kuti) return;
+  const g = gjendja();
+
+  let heshtur = false;
+  try { heshtur = localStorage.getItem(NJFT_HESHTUR) === '1'; } catch (_) { /* pa kujtese */ }
+
+  if (g === 'i-lejuar' || g === 'pa-mbeshtetje' || g === 'i-bllokuar' || heshtur) {
+    kuti.hidden = true;
+    if (g === 'i-lejuar') degjoRiperteritjen();
+    return;
+  }
+
+  const teksti = g === 'duhet-home-screen'
+    ? 'Për njoftime në iPhone, shto aplikacionin në Home Screen dhe hape prej andej.'
+    : 'Dëshiron njoftime për planin e ditës dhe vizitat e hapura?';
+
+  kuti.hidden = false;
+  kuti.innerHTML = `<span class="njft__tekst">${escapeHtml(teksti)}</span>
+    ${g === 'duhet-home-screen' ? '' : '<button class="njft__po" id="njftPo" type="button">Po, lejo</button>'}
+    <button class="njft__jo" id="njftJo" type="button" aria-label="Mbyll">Jo tani</button>`;
+
+  const mbyll = () => {
+    try { localStorage.setItem(NJFT_HESHTUR, '1'); } catch (_) { /* pa kujtese */ }
+    kuti.hidden = true;
+  };
+  el('#njftJo').addEventListener('click', mbyll);
+
+  const po = el('#njftPo');
+  if (po) po.addEventListener('click', async () => {
+    setBusy(po, true, 'Po pyes…');
+    try {
+      await kerkoLejen();
+      kuti.innerHTML = '<span class="njft__tekst">Njoftimet u aktivizuan.</span>';
+      setTimeout(() => { kuti.hidden = true; }, 2400);
+      degjoRiperteritjen();
+    } catch (err) {
+      setBusy(po, false, 'Po, lejo');
+      kuti.innerHTML = `<span class="njft__tekst">${escapeHtml(err.message || 'Njoftimet nuk u aktivizuan.')}</span>
+        <button class="njft__jo" id="njftJo2" type="button">Mirë</button>`;
+      el('#njftJo2').addEventListener('click', mbyll);
+    }
+  });
+}
+
 const ROUTES = {
   '#/fjalekalimi': viewPasswordChange,
   '#/agjent':      () => renderAgjent(view, profile),
@@ -249,6 +306,10 @@ function render() {
   } catch (e) {
     deshtoiPaneli(e);
   }
+
+  /* Pas panelit, jo para: ftesa per njoftime nuk duhet te jete gjeja e pare
+     qe sheh agjenti kur hap punen e dites. */
+  ftesaENjoftimeve();
 }
 
 function deshtoiPaneli(e) {
