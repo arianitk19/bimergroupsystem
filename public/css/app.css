@@ -1373,3 +1373,16 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 .nxit:hover{border-color:var(--ink-mute);color:var(--ink)}
 .nxit--on{background:var(--sky-ink);border-color:var(--sky-ink);color:var(--sky-on);font-weight:600}
 @media (prefers-reduced-motion:reduce){.nxit{transition:none}}
+
+/* Njoftimi i pelqimit. Lexohet nje here ne jete, ne telefon, nga nje person
+   qe do te filloje punen — pra duhet te lexohet shpejt dhe te mos duket si
+   kusht i fshehur ne fund te nje faqeje. Rreshtat e shkurter dhe titulli i
+   dyte e ndajne qarte ate qe sistemi BEN nga ajo qe NUK ben. */
+.pelq{max-width:40rem}
+.pelq p{margin:12px 0;font-size:15px;line-height:1.55;color:var(--ink)}
+.pelq__lst{margin:12px 0;padding-left:20px;list-style:disc}
+.pelq__lst li{margin:5px 0;font-size:15px;line-height:1.5}
+.pelq__h{margin:22px 0 0;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-mute)}
+.pelq .btn{margin-top:26px}
+.pelq .alert{margin-top:18px}

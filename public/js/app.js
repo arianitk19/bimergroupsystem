@@ -132,6 +132,70 @@ function viewPasswordChange() {
 }
 
 
+/* ---------------------------------------------------------------- pelqimi
+   Sistemi ruan koordinatat e punetorit ne kater veprime qe i nis ai vete:
+   check-in, check-out, shtim pike, dhe ruajtje me dore e lokacionit. Kjo
+   eshte e dhene personale e tij, jo e kompanise, dhe deri tani ai nuk ishte
+   pyetur kurre. Teksti ketu e thote sakte se çfare ndodh dhe — po aq me
+   rendesi — çfare NUK ndodh, sepse nje njoftim privatesie qe premton me
+   shume se sa mban eshte me keq se asnje.
+
+   Pa internet nuk shfaqet fare: pelqimi kerkon serverin, dhe nje buton qe
+   nuk ben gje do t'i dukej i prishur. Agjenti me pelqim te dhene me pare
+   vazhdon normalisht edhe pa rrjet, sepse profili i ruajtur e mban oren. */
+function viewConsent() {
+  const dest = HASH[profile.role] || '#/agjent';
+  view.innerHTML = `
+    <div class="panel-note pelq">
+      <h2>Si e përdor sistemi vendndodhjen tuaj</h2>
+      <p>Sistemi e ruan vendndodhjen tuaj vetëm kur ju prekni diçka vetë:</p>
+      <ul class="pelq__lst">
+        <li>kur bëni <b>check-in</b> te një pikë</li>
+        <li>kur bëni <b>check-out</b></li>
+        <li>kur <b>shtoni një pikë të re</b></li>
+        <li>kur <b>ruani me dorë</b> lokacionin e një pike</li>
+      </ul>
+      <p>Kjo shërben për dy gjëra: të vërtetojë se vizita u bë te vendi i
+         duhur, dhe ta mbushë vetë lokacionin e pikës, që herën tjetër ju ta
+         gjeni më lehtë.</p>
+      <h3 class="pelq__h">Çfarë nuk bën sistemi</h3>
+      <p>Nuk ju ndjek gjatë ditës. Nuk e ruan rrugën tuaj mes dy pikave. Nuk
+         e dërgon pozicionin tuaj askund në kohë reale, dhe askush — as
+         administratorja — nuk mund të shohë ku ndodheni tani.</p>
+      <p>Ndërsa aplikacioni është i hapur, telefoni mban një lexim të freskët
+         të pozicionit, që check-in-i të jetë i menjëhershëm. Ai lexim
+         qëndron vetëm në telefonin tuaj.</p>
+      <p>Administratorja dhe menaxherja shohin pikat ku keni bërë check-in
+         dhe orën — asgjë më shumë.</p>
+      <div class="alert" id="pelqGab" hidden></div>
+      <button class="btn" id="pelqOk" type="button">Pranoj dhe vazhdoj</button>
+    </div>`;
+
+  const btn = el('#pelqOk');
+  const box = el('#pelqGab');
+  btn.addEventListener('click', async () => {
+    hideAlert(box);
+    if (!navigator.onLine) {
+      return showAlert(box, 'Nuk ka lidhje me internetin. Pëlqimi ruhet në server, '
+        + 'prandaj lidhu një herë dhe provo përsëri.');
+    }
+    setBusy(btn, true, 'Po ruaj…');
+    try {
+      const { data, error } = await sb.rpc('prano_lokacionin');
+      if (error) throw error;
+      profile.location_consent_at = data || new Date().toISOString();
+      if (location.hash === dest) render(); else location.hash = dest;
+    } catch (err) {
+      setBusy(btn, false, 'Pranoj dhe vazhdoj');
+      const m = (err.message || '').toLowerCase();
+      showAlert(box, m.includes('failed to fetch') || m.includes('network')
+        ? 'Nuk ka lidhje me serverin. Provo përsëri.'
+        : 'Pëlqimi nuk u ruajt. Provo përsëri.');
+    }
+  });
+}
+
+
 const ROUTES = {
   '#/fjalekalimi': viewPasswordChange,
   '#/agjent':      () => renderAgjent(view, profile),
@@ -147,6 +211,16 @@ function render() {
   if (profile.must_change_password) {
     if (location.hash !== '#/fjalekalimi') history.replaceState(null, '', '#/fjalekalimi');
     viewPasswordChange();
+    return;
+  }
+
+  /* Pelqimi vjen pas fjalekalimit dhe para çdo paneli: nje punetor qe
+     detyrohet ta nderroje fjalekalimin e ben ate te paren, dhe askush nuk
+     hyn ne pune pa e pare njoftimin. Offline e kalon rojen, sepse profili i
+     ruajtur e mban oren e pelqimit te dhene me pare; vetem hyrja e pare
+     kerkon rrjet. */
+  if (!profile.location_consent_at && !profile.offline) {
+    viewConsent();
     return;
   }
 

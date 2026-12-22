@@ -26,7 +26,7 @@ export async function signIn(username, password) {
 /* Profili vendos se ku shkon perdoruesi dhe nese lejohet te hyje fare. */
 export async function loadProfile(userId) {
   let q = sb.from('profiles')
-    .select('id, username, first_name, last_name, role, region_id, is_active, must_change_password, photo_url');
+    .select('id, username, first_name, last_name, role, region_id, is_active, must_change_password, photo_url, location_consent_at');
   // Super admini i sheh te gjithe profilet, prandaj filtri sipas id-se eshte
   // i detyrueshem: pa te, .single() do te deshtonte pikerisht per te.
   if (!userId) {
