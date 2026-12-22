@@ -273,6 +273,12 @@ function minutat(nisi) {
   return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
 }
 
+/* Butoni ketu thote vetem "Mbyll", jo "Mbyll viziten". Shiriti e emeron
+   tashme klientin dhe kohen qe ka kaluar, pra fjalia e plote do te ishte
+   perseritje. Dhe kur rreshti i vizites se hapur eshte ne ekran, te dy
+   butonat dukeshin njeheresh me te njejtin tekst: dy butona identike per
+   te njejten vizite. Kjo nuk u pa kur njeri ishte "Check-out" — shqiperimi
+   nuk e krijoi perseritjen, e zbuloi. */
 function shiritiHapur() {
   const nyja = el('#hapur');
   if (!nyja) return;
@@ -296,7 +302,7 @@ function shiritiHapur() {
       <span class="hapur__koha">${kohe}</span>
     </button>
     <button class="btn hapur__mbyll" type="button"
-      data-out="${r.open_visit_id}" data-c="${r.client_id}">Mbyll vizitën</button>`;
+      data-out="${r.open_visit_id}" data-c="${r.client_id}">Mbyll</button>`;
 
   nyja.querySelector('[data-shko]').addEventListener('click', () => {
     const rr = el('#out').querySelector(`[data-c="${r.client_id}"]`);
@@ -407,10 +413,10 @@ function vizato() {
       <span class="row__side">
         ${marksHtml(r.last_four)}
         ${r.open_visit_id
-          ? `<button class="act act--out" data-out="${r.open_visit_id}" data-c="${r.client_id}">Check-out</button>`
+          ? `<button class="act act--out" data-out="${r.open_visit_id}" data-c="${r.client_id}">Mbyll vizitën</button>`
           : r.done_today
             ? '<span class="tag">✓ vizituar sot</span>'
-            : `<button class="act act--hyn" data-in="${r.client_id}">Check-in</button>`}
+            : `<button class="act act--hyn" data-in="${r.client_id}">Fillo vizitën</button>`}
       </span>
     </li>`;
   }
@@ -576,7 +582,7 @@ async function checkIn(btn, clientId) {
       btn._larg = setTimeout(() => {
         btn.dataset.larg = '';
         btn.classList.remove('act--konfirmo');
-        setBusy(btn, false, 'Check-in');
+        setBusy(btn, false, 'Fillo vizitën');
         hideAlert(al);
       }, 5000);
       punon = false;
@@ -612,7 +618,7 @@ async function checkIn(btn, clientId) {
       ndriço(clientId);
     }
   } catch (e) {
-    setBusy(btn, false, 'Check-in');
+    setBusy(btn, false, 'Fillo vizitën');
     showAlert(al, gabim(e));
   } finally {
     punon = false;
