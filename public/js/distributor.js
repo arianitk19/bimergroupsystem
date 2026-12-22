@@ -6,7 +6,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         ditaJavës, dataPaVit, dataShkurt, ora, fletë, lidhjetEHartes} from './core/ui.js';
+         ditaJavës, dataPaVit, dataShkurt, ora, fletë, lidhjetEHartes, gabim} from './core/ui.js';
 
 const PAMJET = [
   { id: 'reja',     etiketa: 'Të reja',  status: 'ne_pritje' },
@@ -16,18 +16,6 @@ const PAMJET = [
 
 let view, profile, pamja = 'reja', seria = 0;
 
-function gabim(e) {
-  const m = (e && e.message || '').toLowerCase();
-  if (m.includes('failed to fetch') || m.includes('network'))
-    return 'Nuk ka lidhje me serverin. Provo përsëri.';
-  /* Kodi shfaqet bashke me mesazhin. Nje gabim qe ndodh ne terren vjen te
-     ne i treguar me fjale — "me doli njefare gabimi" — dhe pa kod askush
-     nuk e vendos dot ku ndodhi. Me kodin, mesazhi e thote vete vendin:
-     42501 eshte autorizim, 23505 dublikate, PGRST nje mospërputhje e API-se. */
-  const baza = (e && e.message) || 'Diçka nuk shkoi. Provo përsëri.';
-  const kodi = e && e.code ? String(e.code) : '';
-  return kodi ? baza + ' [' + kodi + ']' : baza;
-}
 
 const sotISO = () => {
   const d = new Date();

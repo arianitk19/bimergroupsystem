@@ -6,28 +6,18 @@
    pa ditur se ne cilin plan ndodhet.
    ===================================================================== */
 import { sb } from './core/sb.js';
+import { viewRaportet } from './core/raportet.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, ditaJavës, dataPaVit } from './core/ui.js';
+         emriIDites, ditaJavës, dataPaVit, gabim} from './core/ui.js';
 import { renderAgjent } from './agjent.js';
 
 let view, profile, kerkimi = '', koha = null;
+let pamja = 'sot';
 /* Numruesi i kerkesave: nje pergjigje e vonuar nuk e mbishkruan dot nje
    me te re. Pa te, ne sinjal te dobet ekrani tregon rezultatet e gjysmes
    se fjales qe menaxheri sapo e mbaroi. */
 let seria = 0;
 
-function gabim(e) {
-  const m = (e && e.message || '').toLowerCase();
-  if (m.includes('failed to fetch') || m.includes('network'))
-    return 'Nuk ka lidhje me serverin. Provo përsëri.';
-  /* Kodi shfaqet bashke me mesazhin. Nje gabim qe ndodh ne terren vjen te
-     ne i treguar me fjale — "me doli njefare gabimi" — dhe pa kod askush
-     nuk e vendos dot ku ndodhi. Me kodin, mesazhi e thote vete vendin:
-     42501 eshte autorizim, 23505 dublikate, PGRST nje mospërputhje e API-se. */
-  const baza = (e && e.message) || 'Diçka nuk shkoi. Provo përsëri.';
-  const kodi = e && e.code ? String(e.code) : '';
-  return kodi ? baza + ' [' + kodi + ']' : baza;
-}
 
 function statusLabel(s) {
   return s === 'nderprere' ? 'bashkëpunim i ndërprerë'
@@ -41,10 +31,14 @@ function skelet() {
     <div class="bar">
       <div class="bar__row"><span class="bar__plan">Dita e sotme</span></div>
       <div class="bar__meta">${escapeHtml(ditaJavës(new Date()))}, ${escapeHtml(dataPaVit(new Date()))}</div>
-      <div class="srch">
+      <div class="srch" id="srch">
         <input id="q" type="search" placeholder="Kërko një pikë në të gjitha terrenet…"
                autocomplete="off" autocapitalize="none" spellcheck="false">
         <button class="srch__x" id="qx" type="button" aria-label="Pastro" hidden>×</button>
+      </div>
+      <div class="tabs tabs--tre" role="tablist">
+        <button type="button" role="tab" data-p="sot" aria-selected="true">Sot</button>
+        <button type="button" role="tab" data-p="raportet" aria-selected="false">Raportet</button>
       </div>
     </div>
     <div class="alert" id="al" role="alert" hidden></div>
@@ -63,6 +57,18 @@ function skelet() {
   qx.addEventListener('click', () => {
     q.value = ''; kerkimi = ''; qx.hidden = true; q.focus(); permbledhje();
   });
+
+  /* Kerkimi i perket vetem pamjes se dites: nje fushe kerkimi qe rri mbi
+     raportet dhe nuk ben gje aty do te dukej e prishur. */
+  view.querySelectorAll('[data-p]').forEach(b =>
+    b.addEventListener('click', () => {
+      pamja = b.dataset.p;
+      view.querySelectorAll('[data-p]').forEach(x =>
+        x.setAttribute('aria-selected', String(x.dataset.p === pamja)));
+      el('#srch').hidden = pamja !== 'sot';
+      if (pamja === 'raportet') viewRaportet(el('#out'));
+      else { kerkimi.trim().length >= 2 ? kerko() : permbledhje(); }
+    }));
 }
 
 /* ------------------------------------------------- gjendja e dites */

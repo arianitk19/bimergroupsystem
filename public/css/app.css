@@ -1405,3 +1405,9 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 .njft__jo{background:none;border:1px solid var(--line);color:var(--ink-mute)}
 .njft__jo:hover{color:var(--ink);border-color:var(--ink-mute)}
 @media (max-width:380px){ .njft{padding:10px 14px} }
+
+/* Skedat e raporteve: e zgjedhura merr ngjyren e markes, si kudo tjeter ne
+   sistem. Me pare ishte e zeze — e dallueshme, por pa lidhje me asgje. */
+.seg--raport button[aria-pressed="true"]{
+  background:var(--sky-ink);border-color:var(--sky-ink);color:var(--sky-on)
+}

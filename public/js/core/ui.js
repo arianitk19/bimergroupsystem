@@ -179,3 +179,22 @@ export function lidhjetEHartes(lat, lng) {
   }
   return lidhjet;
 }
+
+/* Perkthimi i gabimeve ne fjale qe i kuptojne njerezit.
+   Rrinte i kopjuar fjale per fjale ne te kater panelet — admin, menaxher,
+   distributor, agjent — bashke me komentin e vet. Kater kopje te njejta
+   do te thote qe nje ndreqje duhet mbajtur mend kater here, dhe heren qe
+   harrohet, nje panel mbetet me sjelljen e vjeter pa qe askush ta vere re.
+   Pikerisht kjo ndodhi me fleten e detajeve te distributorit. */
+export function gabim(e) {
+  const m = (e && e.message || '').toLowerCase();
+  if (m.includes('failed to fetch') || m.includes('network'))
+    return 'Nuk ka lidhje me serverin. Provo përsëri.';
+  /* Kodi shfaqet bashke me mesazhin. Nje gabim qe ndodh ne terren vjen te
+     ne i treguar me fjale — "me doli njefare gabimi" — dhe pa kod askush
+     nuk e vendos dot ku ndodhi. Me kodin, mesazhi e thote vete vendin:
+     42501 eshte autorizim, 23505 dublikate, PGRST nje mospërputhje e API-se. */
+  const baza = (e && e.message) || 'Diçka nuk shkoi. Provo përsëri.';
+  const kodi = e && e.code ? String(e.code) : '';
+  return kodi ? baza + ' [' + kodi + ']' : baza;
+}

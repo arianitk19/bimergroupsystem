@@ -9,10 +9,8 @@
 import { sb } from './core/sb.js';
 import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, ditaJavës, dataPaVit, dataGjatë, ora } from './core/ui.js';
-import { bejXlsx, shkarko } from './core/xlsx.js';
-import { pdfTabele } from './core/pdf.js';
-import { zgjidhDaten, dataShqip } from './core/kalendar.js';
+         emriIDites, ditaJavës, dataPaVit, ora, gabim} from './core/ui.js';
+import { viewRaportet } from './core/raportet.js';
 
 const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
                   agjent:'Agjent', distributor:'Distributor' };
@@ -44,55 +42,8 @@ let filtriPorosive = 'pritje';
 
 /* Tri raportet. Kolonat dhe perkthimi i rreshtit jane ketu, keshtu qe
    tabela, eksporti dhe printimi perdorin te njejtin pershkrim. */
-const RAPORTET = {
-  person: {
-    etiketa: 'Sipas personit',
-    rpc: 'report_by_person',
-    krye: ['Personi','Roli','Ditë pune','Vizita','Pika unike','Të anuluara','Porosi','Minuta'],
-    numra: 2,
-    rresht: (r) => [r.person_name, ROLE_SQ[r.person_role] || r.person_role || '',
-                    r.dite_pune, r.vizita, r.pika_unike, r.te_anuluara, r.porosi, r.minuta_total],
-    bosh: 'Asnjë vizitë në këtë interval.'
-  },
-  terren: {
-    etiketa: 'Sipas terrenit',
-    rpc: 'report_by_territory',
-    krye: ['Terreni','Rajoni','Pika','Të vizituara','Mbulimi %','Vizita','Porosi'],
-    numra: 2,
-    rresht: (r) => [r.territory_name, r.region_name, r.pika, r.vizituara,
-                    r.mbulimi, r.vizita, r.porosi],
-    bosh: 'Asnjë terren me pika.'
-  },
-  pambuluar: {
-    etiketa: 'Pa vizitë',
-    rpc: 'report_uncovered',
-    krye: ['Pika','Adresa','Lloji','Bashkëpunimi','Plani','Terreni','Nr.','Vizita e fundit'],
-    numra: 6,
-    rresht: (r) => [r.client_name, r.address_text || '', r.type_code || '',
-                    r.cooperation || '', r.plan_title || '', r.territory_name || '',
-                    r.original_nr ?? '', r.vizita_e_fundit || 'kurrë'],
-    bosh: 'Të gjitha pikat janë vizituar në këtë interval.'
-  }
-};
 
 let view, profile, pamja = 'pulsi', seria = 0, kanali = null, rifresko = null;
-let llojiRaportit = 'person';
-
-function gabim(e) {
-  const m = (e && e.message || '').toLowerCase();
-  if (m.includes('failed to fetch') || m.includes('network'))
-    return 'Nuk ka lidhje me serverin. Provo përsëri.';
-  /* Kodi shfaqet bashke me mesazhin. Nje gabim qe ndodh ne terren vjen te
-     ne i treguar me fjale — "me doli njefare gabimi" — dhe pa kod askush
-     nuk e vendos dot ku ndodhi. Me kodin, mesazhi e thote vete vendin:
-     42501 eshte autorizim, 23505 dublikate, PGRST nje mospërputhje e API-se. */
-  const baza = (e && e.message) || 'Diçka nuk shkoi. Provo përsëri.';
-  const kodi = e && e.code ? String(e.code) : '';
-  return kodi ? baza + ' [' + kodi + ']' : baza;
-}
-
-const iso = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')
-                 + '-' + String(d.getDate()).padStart(2,'0');
 
 function largoKanalin() {
   if (kanali) { try { sb.removeChannel(kanali); } catch (_) {} kanali = null; }
@@ -214,7 +165,7 @@ function hap() {
   if (pamja === 'porosite')    return viewPorosite();
   if (pamja === 'perdoruesit') return viewPerdoruesit();
   if (pamja === 'cilesia')     return viewCilesia();
-  return viewRaportet();
+  return viewRaportet(el('#out'));
 }
 
 /* Vlerat e fundit te vizatuara, qe te dallohet cili numer ndryshoi. */
@@ -732,125 +683,6 @@ function lidhRadhen(rresht) {
 }
 
 /* ---------------------------------------------------------- raportet */
-function viewRaportet() {
-  const sot = new Date();
-  const para7 = new Date(sot); para7.setDate(sot.getDate() - 6);
-
-  el('#out').innerHTML = `
-    <div class="seg seg--raport">
-      ${Object.entries(RAPORTET).map(([k, r]) =>
-        `<button type="button" data-r="${k}" aria-pressed="${k === llojiRaportit}"
-          >${escapeHtml(r.etiketa)}</button>`).join('')}
-    </div>
-    <div class="rng">
-      <label class="field__label" for="nga">Nga</label>
-      <input id="nga" type="hidden" value="${iso(para7)}">
-      <button class="dt" id="ngaBtn" type="button">${escapeHtml(dataShqip(iso(para7)))}</button>
-      <label class="field__label" for="deri">Deri</label>
-      <input id="deri" type="hidden" value="${iso(sot)}">
-      <button class="dt" id="deriBtn" type="button">${escapeHtml(dataShqip(iso(sot)))}</button>
-      <button class="act" id="gjej" type="button">Shfaq</button>
-    </div>
-    <div class="shpejt">
-      <button class="chip" data-d="0" type="button">Sot</button>
-      <button class="chip" data-d="6" type="button">7 ditë</button>
-      <button class="chip" data-d="29" type="button">30 ditë</button>
-    </div>
-    <div id="rez"></div>`;
-
-  el('#gjej').addEventListener('click', raporti);
-  el('#out').querySelectorAll('[data-r]').forEach(b =>
-    b.addEventListener('click', () => {
-      llojiRaportit = b.dataset.r;
-      el('#out').querySelectorAll('[data-r]').forEach(x =>
-        x.setAttribute('aria-pressed', String(x.dataset.r === llojiRaportit)));
-      raporti();
-    }));
-  el('#out').querySelectorAll('[data-d]').forEach(b =>
-    b.addEventListener('click', () => {
-      const n = Number(b.dataset.d);
-      const d = new Date(); const nga = new Date(); nga.setDate(d.getDate() - n);
-      vendosDaten('nga', iso(nga)); vendosDaten('deri', iso(d));
-      raporti();
-    }));
-
-  /* Kalendari i sistemit vjen ne gjuhen e telefonit — ne nje pajisje me
-     anglisht, "December 2026" brenda nje paneli krejt shqip. Prandaj datat
-     zgjidhen me kalendarin tone. */
-  for (const fushë of ['nga', 'deri']) {
-    el('#' + fushë + 'Btn').addEventListener('click', async () => {
-      const zgjedhur = await zgjidhDaten({
-        vlera: el('#' + fushë).value,
-        titull: fushë === 'nga' ? 'Nga data' : 'Deri më'
-      });
-      if (!zgjedhur) return;
-      vendosDaten(fushë, zgjedhur);
-      raporti();
-    });
-  }
-  raporti();
-}
-
-/* Vlera dhe teksti i dukshem mbahen ne hap ne nje vend te vetem. */
-function vendosDaten(fushë, vlerë) {
-  const f = el('#' + fushë), b = el('#' + fushë + 'Btn');
-  if (f) f.value = vlerë;
-  if (b) b.textContent = dataShqip(vlerë);
-}
-
-async function raporti() {
-  const rez = el('#rez'), al = el('#al');
-  const imja = ++seria;
-  hideAlert(al);
-  const nga = el('#nga').value, deri = el('#deri').value;
-  if (!nga || !deri) return showAlert(al, 'Zgjidh të dyja datat.');
-  if (nga > deri)    return showAlert(al, 'Data e parë duhet të jetë para së dytës.');
-
-  const def = RAPORTET[llojiRaportit];
-  rez.innerHTML = '<p class="empty">Po llogaritet…</p>';
-  const { data, error } = await sb.rpc(def.rpc, { p_nga: nga, p_deri: deri });
-  if (imja !== seria) return;
-  if (error) { rez.innerHTML = ''; return showAlert(al, gabim(error)); }
-  if (!data || !data.length) { rez.innerHTML = `<p class="empty">${escapeHtml(def.bosh)}</p>`; return; }
-
-  const rreshtat = data.map(def.rresht);
-  const titulli = def.etiketa + ' · ' + dataGjatë(new Date(nga + 'T00:00:00'))
-                + ' – ' + dataGjatë(new Date(deri + 'T00:00:00'));
-
-  rez.innerHTML = `
-    <div class="eks">
-      <button class="act" id="xls" type="button">Shkarko Excel</button>
-      <button class="act act--quiet" id="pdf" type="button">Shkarko PDF</button>
-      <span class="eks__n">${rreshtat.length} rreshta</span>
-    </div>
-    <div class="tbl-wrap"><table class="tbl">
-      <caption>${escapeHtml(titulli)}</caption>
-      <thead><tr>${def.krye.map((h, i) =>
-        `<th${i >= def.numra ? ' class="num"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-      <tbody>${rreshtat.map(r => `<tr>${r.map((v, i) =>
-        `<td${i >= def.numra ? ' class="num"' : ''}>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</tbody>
-    </table></div>`;
-
-  el('#xls').addEventListener('click', () => {
-    shkarko(bejXlsx(def.krye, rreshtat, def.etiketa),
-            `bimer-${llojiRaportit}-${nga}-${deri}.xlsx`);
-  });
-  /* Me pare kjo therriste window.print(). Shfletuesi i vinte vete koka-kembet
-     e tij ne flete: adresen e plote te faqes poshte majtas dhe "Page 1 of 2"
-     poshte djathtas. Ato nuk hiqen dot me CSS — jane te shfletuesit, jo te
-     faqes. Tani fleten e shkruan vete aplikacioni, me "Faqja 1/2" ne shqip. */
-  el('#pdf').addEventListener('click', () => {
-    shkarko(pdfTabele({
-      titull: def.etiketa,
-      nentitull: dataGjatë(new Date(nga + 'T00:00:00')) + ' \u2013 '
-               + dataGjatë(new Date(deri + 'T00:00:00')),
-      krye: def.krye,
-      rreshtat,
-      ngaNumri: def.numra
-    }), `bimer-${llojiRaportit}-${nga}-${deri}.pdf`);
-  });
-}
-
 /* ---------------------------------------------------------- cilesia */
 async function viewCilesia() {
   const out = el('#out'), al = el('#al');
