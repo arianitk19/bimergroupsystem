@@ -87,7 +87,11 @@ set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select case when count(*)=12 then 'S11 ok: agjenti i Prishtines sheh 12 plane'
             else 'S11 DESHTOI: '||count(*) end from route_plans;
 set local request.jwt.claim.sub = '44444444-4444-4444-8444-444444444444';
-select case when count(*)=6 then 'S12 ok: menaxherja sheh 6 plane te caktuara'
+-- Dikur menaxherja shihte vetem 6 planet e rajonit te vet. Tani i sheh te
+-- 57-at, si super admini: u kerkua qe te dyja menaxheret te mbulojne kater
+-- terrenet. Numri duhet te perputhet me ate te S13 — nese ndahen, do te
+-- thote qe nje nga te dy rolet ka humbur ose fituar qasje pa u vene re.
+select case when count(*)=57 then 'S12 ok: menaxherja sheh te 57 planet, si super admini'
             else 'S12 DESHTOI: '||count(*) end from route_plans;
 set local request.jwt.claim.sub = '55555555-5555-4555-8555-555555555555';
 select case when count(*)=57 then 'S13 ok: super admini sheh 57 plane'
@@ -211,5 +215,40 @@ begin
     raise notice 'K5 ok: komenti bosh u refuzua';
   end;
 end $kom$;
+
+-- S20-S22: menaxherja organizon planet, por lista e klienteve mbetet e
+-- administratores. Pa kete kufi, "qasje ne kater terrene" do te thoshte qe
+-- dy veta mund te prekin 2,572 klientet pa qe kjo te jete kerkuar kurre.
+set local request.jwt.claim.sub = '44444444-4444-4444-8444-444444444444';
+
+do $mkl$
+declare v_klient uuid;
+begin
+  select id into v_klient from public.clients limit 1;
+
+  begin
+    insert into public.clients (name, type_code) values ('Pike e menaxheres', 'M');
+    raise exception 'S20 DESHTOI: menaxherja shtoi nje klient';
+  exception when insufficient_privilege then
+    raise notice 'S20 ok: menaxherja nuk shton dot kliente';
+  end;
+
+  update public.clients set name = name || ' x' where id = v_klient;
+  if found then
+    raise exception 'S21 DESHTOI: menaxherja ndryshoi nje klient';
+  end if;
+  raise notice 'S21 ok: menaxherja nuk ndryshon dot kliente';
+end $mkl$;
+
+-- Agjenti nuk u prek: ai i gjen pikat e reja ne terren, pra duhet t'i shtoje.
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+do $akl$
+begin
+  insert into public.clients (name, type_code, created_by)
+  values ('Pike e agjentit', 'M', auth.uid());
+  raise notice 'S22 ok: agjenti ende shton pika te reja ne terren';
+exception when insufficient_privilege then
+  raise exception 'S22 DESHTOI: agjentit iu hoq e drejta e shtimit';
+end $akl$;
 
 rollback;
