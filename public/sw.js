@@ -15,6 +15,10 @@ const SHELL = [
   '/js/core/pdf.js',
   '/js/core/radha.js',
   '/js/core/kalendar.js',
+  /* Keto tri hyne me vone dhe mbetën jashte listes. app.js i importon dy
+     prej tyre drejtperdrejt, pra pa to nje hapje e pare pa internet pas nje
+     perditesimi nuk deshton bukur: importi bie dhe ekrani mbetet bosh. */
+  '/js/core/njoftimet.js', '/js/core/instalo.js', '/js/core/raportet.js',
   '/js/login.js', '/js/app.js', '/js/agjent.js', '/js/menaxher.js', '/js/distributor.js', '/js/admin.js', '/js/core/xlsx.js',
   '/assets/logo.png', '/assets/logo-light.png',
   '/assets/icon-192.png', '/assets/icon-512.png',
