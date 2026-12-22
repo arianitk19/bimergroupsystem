@@ -97,4 +97,36 @@ select case when count(*)>0 then 'S14 ok: super admini lexon audit_logs'
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select case when count(*)=0 then 'S15 ok: agjenti nuk lexon audit_logs'
             else 'S15 DESHTOI' end from audit_logs;
+
+-- S16-S18: pelqimi i lokacionit. Punetori e shenon vetem te vetin, nje here,
+-- dhe nuk e prek dot te tjetrit — perndryshe "pelqimi" nuk do te thoshte asgje.
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+select case when (select location_consent_at from profiles where id = auth.uid()) is null
+            then 'S16 ok: agjenti nis pa pelqim'
+            else 'S16 DESHTOI: nis me pelqim te dhene' end;
+
+select case when public.prano_lokacionin() is not null
+            then 'S17 ok: agjenti e dha pelqimin e vet'
+            else 'S17 DESHTOI' end;
+
+-- Thirrja e dyte nuk e zhvendos oren: coalesce e ruan te paren, pra
+-- dita e pelqimit mbetet ajo qe ishte vertet.
+do $s18$
+declare a timestamptz; b timestamptz;
+begin
+  select location_consent_at into a from profiles where id = auth.uid();
+  perform pg_sleep(0.01);
+  perform public.prano_lokacionin();
+  select location_consent_at into b from profiles where id = auth.uid();
+  if a = b then raise notice 'S18 ok: ora e pelqimit nuk zhvendoset';
+  else raise exception 'S18 DESHTOI: ora u ndryshua nga % ne %', a, b;
+  end if;
+end $s18$;
+
+-- Agjenti i dyte nuk duhet te kete marre pelqim nga thirrja e te parit.
+set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
+select case when (select location_consent_at from profiles where id = auth.uid()) is null
+            then 'S19 ok: pelqimi mbeti vetem i atij qe e dha'
+            else 'S19 DESHTOI: u shenua edhe te tjetri' end;
+
 rollback;

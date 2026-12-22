@@ -57,9 +57,21 @@ echo "── 4. Testet ───────────────────
 for t in supabase/tests/0[1-9]*.sql; do
   echo "   $(basename "$t")"
   dalja=$(psql -q -f "$t" 2>&1)
-  echo "$dalja" | grep -E "GABIM|ERROR" && gab=1 || true
-  echo "$dalja" | grep -oE "^ [A-Z][0-9]?\)[^|]*" | sed 's/^/     /' || true
-  echo "$dalja" | grep -oE "NOTICE:  [A-Z][0-9]?\)? ok:.*" | sed 's/NOTICE:  /     /' || true
+  # Dy te meta qe e benin kete raport te pabesueshem, te dyja te provuara:
+  #
+  # 1) Kerkoheshin vetem GABIM dhe ERROR. Por nenteembedhjete teste ne
+  #    03_siguria.sql e shenojne deshtimin duke kthyer nje varg qe nis me
+  #    "DESHTOI", jo duke ngritur perjashtim. Pra ato kalonin pa u pare:
+  #    u provua me nje deshtim te qellimshem dhe suita raportoi
+  #    "Gjithçka kaloi". Nje suite qe e fsheh deshtimin eshte me keq se
+  #    asnje suite, sepse mbi te ndertohet besimi.
+  #
+  # 2) [0-9]? lejonte vetem nje shifer pas shkronjes, pra çdo test nga
+  #    numri 10 e tutje nuk shfaqej fare ne dalje. S10 deri S19 ekzistonin
+  #    dhe ekzekutoheshin, por askush nuk i shihte.
+  echo "$dalja" | grep -E "GABIM|ERROR|DESHTOI|DËSHTOI" && gab=1 || true
+  echo "$dalja" | grep -oE "^ [A-Z][0-9]{0,2}\)?[^|]*" | sed 's/^/     /' || true
+  echo "$dalja" | grep -oE "NOTICE:  [A-Z][0-9]{0,2}\)? ok:.*" | sed 's/NOTICE:  /     /' || true
 done
 
 echo "─────────────────────────────────────────────────────────────"
