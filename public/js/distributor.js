@@ -6,7 +6,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         ditaJavës, dataPaVit, dataShkurt, ora, fletë} from './core/ui.js';
+         ditaJavës, dataPaVit, dataShkurt, ora, fletë, lidhjetEHartes} from './core/ui.js';
 
 const PAMJET = [
   { id: 'reja',     etiketa: 'Të reja',  status: 'ne_pritje' },
@@ -103,8 +103,9 @@ async function ngarko() {
       </div>
       ${o.address_text ? `<div class="ord__adr">${escapeHtml(o.address_text)}${
         (o.latitude != null && o.longitude != null)
-          ? ` · <a target="_blank" rel="noopener"
-                href="https://www.google.com/maps/search/?api=1&query=${o.latitude},${o.longitude}">hartë</a>` : ''
+          ? lidhjetEHartes(o.latitude, o.longitude).map(l =>
+              ` · <a target="_blank" rel="noopener"
+                   href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('') : ''
       }</div>` : ''}
       ${o.note ? `<div class="ord__note">${escapeHtml(o.note)}</div>` : ''}
       ${o.undelivered_reason ? `<div class="ord__arsye">${escapeHtml(o.undelivered_reason)}</div>` : ''}

@@ -1338,3 +1338,7 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   .hapur{animation:none}
   .hapur__pik{animation:none}
 }
+
+/* Dy lidhje hartash rri pran e prane; ne desktop mbetet vetem njera. */
+.det__maps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.det__maps .det__map{margin:0}

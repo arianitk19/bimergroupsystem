@@ -141,3 +141,41 @@ export function fletë(html) {
   document.addEventListener('keydown', esc);
   return wrap;
 }
+
+/* ===================================================================
+   Lidhjet e hartes
+   ------------------------------------------------------------------
+   Google Maps punon kudo, prandaj mbetet e para dhe e sigurta. Por nje
+   agjente me iPhone e ka Apple Maps si harte te saj, dhe nje me Samsung
+   mund te kete Samsung Maps: hapja me force e Google-it i nxjerr nga
+   programi qe perdorin çdo dite.
+
+   Ne Android, "geo:" ia dorezon sistemit — hapet harta qe ka vendosur
+   vete perdoruesi, çfaredo qofte ajo. Ne iPhone, maps.apple.com hap Apple
+   Maps drejtperdrejt. Gjetke shfaqet vetem Google.
+
+   Numrat shkruhen me String(): JavaScript perdor gjithmone pike dhjetore,
+   pra nje pajisje me gjuhe qe shkruan presje nuk e prish dot adresen.
+   =================================================================== */
+export function lidhjetEHartes(lat, lng) {
+  if (lat == null || lng == null) return [];
+  const p = String(lat) + ',' + String(lng);
+  const lidhjet = [{
+    href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p),
+    teksti: 'Google Maps'
+  }];
+
+  const ua = navigator.userAgent || '';
+  const iOS = /iPad|iPhone|iPod/.test(ua)
+    || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);   // iPad modern
+
+  if (iOS) {
+    lidhjet.push({ href: 'https://maps.apple.com/?q=' + encodeURIComponent(p),
+                   teksti: 'Apple Maps' });
+  } else if (/Android/.test(ua)) {
+    /* Ia le sistemit: hapet harta e parazgjedhur e pajisjes. */
+    lidhjet.push({ href: 'geo:' + p + '?q=' + encodeURIComponent(p),
+                   teksti: 'Harta e telefonit' });
+  }
+  return lidhjet;
+}

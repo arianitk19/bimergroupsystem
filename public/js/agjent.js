@@ -5,7 +5,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora, fletë} from './core/ui.js';
+         emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora, fletë, lidhjetEHartes} from './core/ui.js';
 import { provoOseVendos, sa as saNeRadhe, degjo as degjoRadhen, derdh } from './core/radha.js';
 
 const PLANI_KEY = 'bimer.plani';
@@ -923,8 +923,10 @@ async function sheetDetaje(clientId) {
         `<span class="det__k">${escapeHtml(k)}</span><span class="det__v"${
           id ? ` id="${id}"` : ''}>${escapeHtml(String(v))}</span>`).join('')}
     </div>
-    ${koordinata ? `<a class="det__map" target="_blank" rel="noopener"
-        href="https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}">Hap në hartë</a>` : ''}
+    ${koordinata ? `<div class="det__maps">${
+        lidhjetEHartes(r.latitude, r.longitude).map(l =>
+          `<a class="det__map" target="_blank" rel="noopener"
+              href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('')}</div>` : ''}
     <div class="det__loc">
       <button class="act" id="dRuajLok" type="button">${
         koordinata ? 'Përditëso lokacionin' : 'Ruaje lokacionin e kësaj pike'}</button>
@@ -1023,15 +1025,18 @@ async function sheetDetaje(clientId) {
         shenim.textContent =
           `Lokacioni u ruajt · saktësi ±${Math.round(poz.sakt || 0)} m`;
 
-        let harta = wrap.querySelector('.det__map');
-        if (!harta) {
-          harta = document.createElement('a');
-          harta.className = 'det__map';
-          harta.target = '_blank'; harta.rel = 'noopener';
-          harta.textContent = 'Hap në hartë';
-          kutia.insertBefore(harta, kutia.firstChild);
+        /* Lidhjet rindertohen te gjitha: pas nje ruajtjeje te re, nje e
+           vetme e perditesuar do te linte te tjerat duke treguar nga pika
+           e vjeter. */
+        let kutiaMaps = wrap.querySelector('.det__maps');
+        if (!kutiaMaps) {
+          kutiaMaps = document.createElement('div');
+          kutiaMaps.className = 'det__maps';
+          kutia.insertBefore(kutiaMaps, kutia.firstChild);
         }
-        harta.href = `https://www.google.com/maps/search/?api=1&query=${poz.lat},${poz.lng}`;
+        kutiaMaps.innerHTML = lidhjetEHartes(poz.lat, poz.lng).map(l =>
+          `<a class="det__map" target="_blank" rel="noopener"
+              href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('');
       } catch (e) {
         setBusy(b, false, teksti);
         thuaj(gabim(e));
