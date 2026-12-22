@@ -82,4 +82,125 @@ begin
   raise notice 'N8 ok: te anashkaluarat mbeten te palexuara ne aplikacion';
 end $nj$;
 
+-- ============================================ ngjarjet qe mbushin radhen
+-- Agjenti: 1111…  distributori: 3333…  menaxherja: 4444…  admini: 5555…
+do $ng$
+declare
+  v_klient uuid;
+  v_plan   uuid;
+  v_vizite uuid := gen_random_uuid();
+  v_kom    uuid := gen_random_uuid();
+  n int;
+begin
+  select rpc.client_id, rpc.route_plan_id into v_klient, v_plan
+    from public.route_plan_clients rpc where rpc.removed_at is null limit 1;
+
+  delete from public.notifications;
+
+  -- E1: porosi e re lajmeron distributorin, jo ate qe e shkroi
+  insert into public.visits (id, client_id, route_plan_id, profile_id, actor_role,
+                             status, check_in_at, check_out_at)
+  values (v_vizite, v_klient, v_plan, '11111111-1111-4111-8111-111111111111',
+          'agjent', 'perfunduar', now() - interval '20 minutes', now());
+
+  insert into public.orders (visit_id, client_id, created_by)
+  values (v_vizite, v_klient, '11111111-1111-4111-8111-111111111111');
+
+  select count(*) into n from public.notifications
+   where kind = 'porosi_e_re' and profile_id = '33333333-3333-4333-8333-333333333333';
+  if n <> 1 then raise exception 'E1 DESHTOI: distributori mori % njoftime', n; end if;
+  raise notice 'E1 ok: porosia e re i shkon distributorit';
+
+  select count(*) into n from public.notifications
+   where kind = 'porosi_e_re' and profile_id = '11111111-1111-4111-8111-111111111111';
+  if n <> 0 then raise exception 'E2 DESHTOI: agjenti u lajmerua per punen e vet'; end if;
+  raise notice 'E2 ok: askush nuk lajmerohet per veprimin e vet';
+
+  -- E3: komenti per shperndarje, i ndryshuar, lajmeron distributorin
+  delete from public.notifications;
+  insert into public.visit_comments (id, client_id, profile_id, author_role, body,
+                                     is_for_distribution)
+  values (v_kom, v_klient, '11111111-1111-4111-8111-111111111111', 'agjent',
+          'teksti i pare', true);
+  update public.visit_comments set body = 'teksti i dyte' where id = v_kom;
+
+  select count(*) into n from public.notifications
+   where kind = 'koment_i_ndryshuar' and profile_id = '33333333-3333-4333-8333-333333333333';
+  if n <> 1 then raise exception 'E3 DESHTOI: distributori mori % njoftime', n; end if;
+  raise notice 'E3 ok: shenimi i ndryshuar per shperndarje e lajmeron distributorin';
+
+  -- E4: nje koment i brendshem, jo per shperndarje, nuk e lajmeron
+  delete from public.notifications;
+  update public.visit_comments set is_for_distribution = false where id = v_kom;
+  delete from public.notifications;
+  update public.visit_comments set body = 'teksti i trete' where id = v_kom;
+  select count(*) into n from public.notifications where kind = 'koment_i_ndryshuar';
+  if n <> 0 then
+    raise exception 'E4 DESHTOI: u lajmerua per nje shenim te brendshem (%)', n;
+  end if;
+  raise notice 'E4 ok: ndreqjet e shenimeve te brendshme nuk e shqetesojne askend';
+end $ng$;
+
+-- ===================================== njoftimet qe i nis ora
+do $or$
+declare
+  v_klient uuid; v_plan uuid; v_viz uuid := gen_random_uuid();
+  n int; teksti text;
+begin
+  select rpc.client_id, rpc.route_plan_id into v_klient, v_plan
+    from public.route_plan_clients rpc where rpc.removed_at is null limit 1;
+  delete from public.notifications;
+
+  -- O1: mengjesi i shkruan çdo agjenti aktiv, nje here
+  select public.njofto_mengjesin() into n;
+  if n < 2 then raise exception 'O1 DESHTOI: u shkruan vetem % njoftime mengjesi', n; end if;
+  select count(*) into n from public.notifications where kind = 'plani_i_dites';
+  if n < 2 then raise exception 'O1 DESHTOI: ne radhe ka % njoftime', n; end if;
+  raise notice 'O1 ok: plani i mengjesit i shkon çdo agjenti aktiv';
+
+  -- O2: vizita e hapur prej dy oresh merr kujtese
+  delete from public.notifications;
+  insert into public.visits (id, client_id, route_plan_id, profile_id, actor_role,
+                             status, check_in_at)
+  values (v_viz, v_klient, v_plan, '11111111-1111-4111-8111-111111111111',
+          'agjent', 'ne_proces', now() - interval '2 hours');
+  select public.njofto_vizitat_e_hapura(1) into n;
+  if n <> 1 then raise exception 'O2 DESHTOI: u shkruan % kujtesa', n; end if;
+  raise notice 'O2 ok: vizita e hapur prej dy oresh merr kujtese';
+
+  -- O3: kujtesa nuk perseritet. Nje agjent qe merr te njejten kujtese
+  -- kater here ne ore meson ta shperfille — dhe atehere ajo nuk vlen me.
+  select public.njofto_vizitat_e_hapura(1) into n;
+  if n <> 0 then raise exception 'O3 DESHTOI: kujtesa u perserit % here', n; end if;
+  raise notice 'O3 ok: kujtesa vjen nje here per vizite, jo çdo 15 minuta';
+
+  -- O4: mbremja — agjenti pa asnje vizite nuk merr numer; e merr admini
+  delete from public.notifications;
+  perform public.njofto_mbremjen();
+  select count(*) into n from public.notifications
+   where kind = 'pa_dale' and profile_id = '55555555-5555-4555-8555-555555555555';
+  if n <> 1 then raise exception 'O4 DESHTOI: admini mori % njoftime', n; end if;
+  -- Nerxhivanja ka nje vizite te mbyllur me siper, Lorenti jo. Teksti duhet
+  -- te emeroje vetem te dytin: nje liste qe fut edhe ata qe kane punuar e
+  -- ben lajmerimin te pabesueshem qe diten e pare.
+  select body into teksti from public.notifications where kind = 'pa_dale' limit 1;
+  if teksti like '%Nerxhivane%' then
+    raise exception 'O4 DESHTOI: u emerua edhe agjentja qe punoi: %', teksti;
+  end if;
+  if teksti not like '%Lorent%' then
+    raise exception 'O4 DESHTOI: nuk u emerua agjenti qe s''doli: %', teksti;
+  end if;
+  raise notice 'O4 ok: admini merr vetem emrat e atyre qe s''kane dale';
+
+  -- O5: ai qe punoi merr permbledhjen e vet; ai qe s'doli nuk merr nje
+  -- permbledhje qe thote zero.
+  select count(*) into n from public.notifications
+   where kind = 'permbledhja' and profile_id = '11111111-1111-4111-8111-111111111111';
+  if n <> 1 then raise exception 'O5 DESHTOI: agjentja qe punoi mori % permbledhje', n; end if;
+  select count(*) into n from public.notifications
+   where kind = 'permbledhja' and profile_id = '22222222-2222-4222-8222-222222222222';
+  if n <> 0 then raise exception 'O5 DESHTOI: agjenti pa pune mori permbledhje me zero'; end if;
+  raise notice 'O5 ok: permbledhja shkon te ai qe punoi, jo te ai qe s''doli';
+end $or$;
+
 rollback;
