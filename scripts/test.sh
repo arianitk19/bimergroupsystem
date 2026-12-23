@@ -54,7 +54,13 @@ q -f supabase/tests/00b_fiksaturat.sql
 psql -tc "select '   kliente: '||count(*)||', profile: '||(select count(*) from profiles) from clients;"
 
 echo "── 4. Testet ────────────────────────────────────────────────"
-for t in supabase/tests/0[1-9]*.sql; do
+# Çdo dosje provash, pa tavan ne numer.
+# Me pare ishte 0[1-9]*.sql, pra dosja e dhjete e tutje kapercehej ne
+# heshtje dhe suita thoshte "Gjithçka kaloi" — nje prove e kapercyer duket
+# saktesisht si nje prove qe kalon. Ky eshte i treti gabim i kesaj familjeje
+# ne kete projekt: edhe shfaqja e emrave kishte nje tavan ([0-9]? fshihte
+# S10 e tutje), edhe shimi lokal e kapercente heshturazi migrimin e koves.
+for t in $(ls supabase/tests/[0-9][0-9]*.sql | grep -v '/00' | sort); do
   echo "   $(basename "$t")"
   dalja=$(psql -q -f "$t" 2>&1)
   # Dy te meta qe e benin kete raport te pabesueshem, te dyja te provuara:
