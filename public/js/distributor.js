@@ -6,7 +6,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         ditaJavës, dataPaVit, dataShkurt, ora, fletë, lidhjetEHartes, gabim} from './core/ui.js';
+         ditaJavës, dataPaVit, dataShkurt, ora, iso, fletë, lidhjetEHartes, gabim} from './core/ui.js';
 
 const PAMJET = [
   { id: 'reja',     etiketa: 'Të reja',  status: 'ne_pritje' },
@@ -17,11 +17,10 @@ const PAMJET = [
 let view, profile, pamja = 'reja', seria = 0;
 
 
-const sotISO = () => {
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')
-       + '-' + String(d.getDate()).padStart(2,'0');
-};
+/* Me pare kjo ishte nje kopje e shkruar me dore ketu. Tani vjen nga
+   ui.js, ku rri e vetmja kopje — kopja e dyte do te thote se çdo ndreqje
+   e njeres nuk e arrin kurre tjetren. */
+const sotISO = () => iso(new Date());
 
 /* ------------------------------------------------------------ guacka */
 function skelet() {

@@ -110,6 +110,20 @@ export function dataShkurt(d) { return d.getDate() + ' ' + MUAJT_SHK[d.getMonth(
 /** 10:43 — gjithmonë 24-orësh, si në Kosovë. */
 export function ora(d) { return dy(d.getHours()) + ':' + dy(d.getMinutes()); }
 
+/* Data si 'VVVV-MM-DD', per fushat e datave dhe per thirrjet e bazes.
+   -------------------------------------------------------------------
+   Shkruhet nga pjeset LOKALE te dates, jo me toISOString(): ai kthen
+   kohen UTC, pra çdo mbremje pas ores 01:00 tonen do te jepte diten e
+   nesermen. Nje raport "sot" i hapur ne mbremje do te kerkonte nje dite
+   qe ende nuk ka nisur, dhe do te kthehej bosh pa shpjegim.
+
+   Ky funksion mungonte: raportet e importonin nga ketu, por askush nuk
+   e kishte shkruar. Importi deshtonte, dhe me te binte i gjithe paneli i
+   administratores — nuk hapej fare. */
+export function iso(d) {
+  return d.getFullYear() + '-' + dy(d.getMonth() + 1) + '-' + dy(d.getDate());
+}
+
 
 /* ===================================================================
    Fleta e poshtme — nje zbatim i vetem per gjithe sistemin

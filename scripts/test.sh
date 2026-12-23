@@ -79,5 +79,21 @@ for t in supabase/tests/0[1-9]*.sql; do
   echo "$dalja" | grep -oE "NOTICE:  [A-Z][0-9]{0,2}\)? ok:.*" | sed 's/NOTICE:  /     /' || true
 done
 
+# ------------------------------------------------------------------
+# Importet e moduleve.
+# Nje import i emertuar qe nuk ekziston nuk e kap as ESLint-i: `no-undef`
+# sheh vetem emra te papercaktuar brenda nje dosjeje, dhe nje import i
+# gabuar PERCAKTON nje emer — thjesht nje emer qe nuk mberrin kurre.
+# Shfletuesi e kap, por vetem kur hapet faqja, dhe atehere bie i gjithe
+# moduli: paneli nuk hapet fare. Kjo ndodhi me `iso` te raportet, dhe
+# paneli i administratores qendroi i prishur ne prodhim pa e vene re
+# askush — sepse asnje prove nuk e hapte faqen.
+echo "─────────────────────────────────────────────────────────────"
+if command -v node >/dev/null 2>&1; then
+  node scripts/importet.mjs || gab=1
+else
+  echo "node mungon — importet nuk u kontrolluan"
+fi
+
 echo "─────────────────────────────────────────────────────────────"
 [ $gab -eq 0 ] && echo "✓ Gjithçka kaloi" || { echo "✗ Ka dështime"; exit 1; }
