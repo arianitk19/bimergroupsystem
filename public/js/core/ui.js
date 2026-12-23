@@ -110,6 +110,15 @@ export function dataShkurt(d) { return d.getDate() + ' ' + MUAJT_SHK[d.getMonth(
 /** 10:43 — gjithmonë 24-orësh, si në Kosovë. */
 export function ora(d) { return dy(d.getHours()) + ':' + dy(d.getMinutes()); }
 
+/* Njejes apo shumes.
+   -------------------------------------------------------------------
+   Shqipja nuk e fal "1 pika" ose "1 vizita", dhe raportet kthejne shpesh
+   nje rresht te vetem — nje terren, nje person, nje dite. Pra gabimi nuk
+   eshte i rralle: del pikerisht ne rastin me te thjeshte. */
+export function njesia(n, njejes, shumes) {
+  return n + ' ' + (n === 1 ? njejes : shumes);
+}
+
 /* Data si 'VVVV-MM-DD', per fushat e datave dhe per thirrjet e bazes.
    -------------------------------------------------------------------
    Shkruhet nga pjeset LOKALE te dates, jo me toISOString(): ai kthen

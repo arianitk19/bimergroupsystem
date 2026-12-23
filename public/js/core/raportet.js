@@ -160,7 +160,11 @@ async function raporti() {
     <div class="eks">
       <button class="act" id="xls" type="button">Shkarko Excel</button>
       <button class="act act--quiet" id="pdf" type="button">Shkarko PDF</button>
-      <span class="eks__n">${rreshtat.length} rreshta</span>
+      ${/* "1 rreshta" nuk eshte shqip. Nje raport qe kthen nje rresht te
+             vetem eshte i zakonshem — nje terren, nje person, nje dite —
+             dhe gabimi del pikerisht atehere. */''}
+      <span class="eks__n">${rreshtat.length} ${
+        rreshtat.length === 1 ? 'rresht' : 'rreshta'}</span>
     </div>
     <div class="tbl-wrap"><table class="tbl">
       <caption>${escapeHtml(titulli)}</caption>

@@ -11,7 +11,7 @@ import { sb } from './core/sb.js';
 import { etiketaEKategorise, lidhjaEFotos } from './core/problemet.js';
 import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, ditaJavës, dataPaVit, ora, gabim} from './core/ui.js';
+         emriIDites, ditaJavës, dataPaVit, ora, njesia, gabim} from './core/ui.js';
 import { viewRaportet } from './core/raportet.js';
 
 const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
@@ -320,7 +320,7 @@ async function viewTerreni() {
         data-t="${t.territory_id}" data-emri="${escapeHtml(t.territory_name)}">
         <span class="terr__body">
           <span class="terr__name">${escapeHtml(t.territory_name)}</span>
-          <span class="terr__meta">${t.plane} plane · ${t.pika} pika${
+          <span class="terr__meta">${njesia(t.plane,'plan','plane')} · ${njesia(t.pika,'pikë','pika')}${
             t.hapur_tani ? ' · <b class="st--o2">' + t.hapur_tani + ' vizitë e hapur</b>' : ''}</span>
           <span class="terr__bar"><span style="width:${perq}%"></span></span>
         </span>
@@ -792,7 +792,7 @@ async function dublikatet(faqe) {
           <span class="dup__info">
             <span class="dup__adr">${escapeHtml(r.address_text || 'pa adresë')}</span>
             <span class="dup__meta">${escapeHtml(r.type_code || 'pa lloj')} ·
-              ${r.vizita} vizita · ${r.porosi} porosi</span>
+              ${njesia(r.vizita,'vizitë','vizita')} · ${njesia(r.porosi,'porosi','porosi')}</span>
           </span>
           <span class="dup__act">
             <button class="act act--quiet" data-v="ndryshe" type="button">E ndryshme</button>

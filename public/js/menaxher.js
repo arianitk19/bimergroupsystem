@@ -8,7 +8,7 @@
 import { sb } from './core/sb.js';
 import { viewRaportet } from './core/raportet.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, ditaJavës, dataPaVit, gabim} from './core/ui.js';
+         emriIDites, ditaJavës, dataPaVit, njesia, gabim} from './core/ui.js';
 import { renderAgjent } from './agjent.js';
 
 let view, profile, kerkimi = '', koha = null;
@@ -110,7 +110,7 @@ async function permbledhje() {
       <button type="button" data-t="${t.territory_id}" data-emri="${escapeHtml(t.territory_name)}">
         <span class="terr__body">
           <span class="terr__name">${escapeHtml(t.territory_name)}</span>
-          <span class="terr__meta">${t.plane} plane · ${t.pika} pika${
+          <span class="terr__meta">${njesia(t.plane,'plan','plane')} · ${njesia(t.pika,'pikë','pika')}${
             t.hapur_tani ? ' · <b class="st--o2">' + t.hapur_tani + ' vizitë e hapur</b>' : ''}</span>
           <span class="terr__bar"><span style="width:${perq}%"></span></span>
         </span>
@@ -193,7 +193,7 @@ async function kerko() {
     out.innerHTML = '<p class="empty">Asnjë pikë nuk përputhet.</p>'; return;
   }
 
-  let html = `<p class="udhezim">${data.length} pika u gjetën. Prek një pikë për ta hapur te plani i saj.</p>
+  let html = `<p class="udhezim">${njesia(data.length,'pikë u gjet','pika u gjetën')}. Prek një pikë për ta hapur te plani i saj.</p>
     <ul class="lst">`;
   for (const r of data) {
     const st = statusLabel(r.cooperation_status);
