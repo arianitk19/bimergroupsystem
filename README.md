@@ -324,3 +324,20 @@ Asnjë provë SQL nuk e kapte dot, sepse asnjëra nuk hap faqe.
 
 `00_shim_lokal.sql` krijon rolet dhe `auth.uid()` që ekzistojnë vetëm në
 Supabase. Në Supabase reale nuk duhet zbatuar.
+
+## Gatishmëria para nisjes
+
+`scripts/gatishmeria.sql` — vetëm lexim, nuk ndryshon asgjë. Ngjitet te
+Supabase → SQL Editor → Run, dhe kthen dhjetë rreshta me gjendjen: `OK`,
+`KUJDES` ose `NDAL`.
+
+`NDAL` do të thotë që dikush nuk do të punojë dot: një agjent pa rajon hap
+aplikacionin dhe sheh listë bosh — asgjë nuk gaboi, thjesht nuk ka punë. Ky
+është dështimi më i heshtur i sistemit, prandaj kontrollohet veçmas.
+
+Kontrolli është provuar duke prishur qëllimisht bazën: agjent pa rajon, pikë
+jashtë çdo plani, vizitë tetë-sekondëshe. I kapi të tria.
+
+Nuk është ende buton në panel, sepse kjo do të kërkonte një migrim të ri në
+prodhim. Kur të jetë radha, bëhet funksion `gatishmeria()` dhe një skedë te
+administratorja.
