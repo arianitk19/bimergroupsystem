@@ -431,9 +431,21 @@ a{color:var(--sky-ink)}
 .terr__body{flex:1;min-width:0}
 .terr__name{display:block;font-size:15px;font-weight:500}
 .terr__meta{display:block;margin-top:3px;font-size:13px;color:var(--ink-mute)}
-.terr__bar{display:block;margin-top:8px;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
-.terr__bar span{display:block;height:100%;background:var(--done)}
-.terr__n{flex:none;font-size:14px;color:var(--ink-mute);font-variant-numeric:tabular-nums}
+/* Shiriti eshte per t'u krahasuar me sy nga nje rresht te tjetri. Me
+   pare gjeresia e tij varej nga sa i gjate ishte raporti ne te djathte —
+   pra "151/243" e shkurtonte shiritin dhe "0/251" e zgjaste. Dy terrene
+   me te njejten perqindje dilnin me gjatesi te ndryshme, dhe krahasimi,
+   i vetmi qellim i shiritit, nuk punonte. Tani raporti ka gjeresi fikse,
+   keshtu te gjithe shiritat nisin dhe mbarojne ne te njejtin vend.
+
+   Edhe lartesia u rrit nga 2 ne 3 piksel: ne nje telefon ne diell, nje
+   vije dy piksele te trashe thjesht nuk duket. */
+.terr__bar{display:block;margin-top:8px;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.terr__bar span{display:block;height:100%;background:var(--done);border-radius:3px}
+.terr__n{
+  flex:none;width:74px;text-align:right;align-self:flex-start;padding-top:1px;
+  font-size:14px;color:var(--ink-mute);font-variant-numeric:tabular-nums;
+}
 .st--o2{color:var(--open);font-weight:500}
 
 .kthe{
@@ -463,17 +475,34 @@ a{color:var(--sky-ink)}
 .ord__name{font-size:15px;font-weight:500;line-height:1.3}
 .flamur{flex:none;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
   color:var(--stopped)}
-.ord__adr{margin-top:3px;font-size:13px;color:var(--ink-mute);line-height:1.45}
-.ord__adr a{color:var(--sky-ink)}
-.ord__note{
-  margin-top:8px;padding:9px 11px;background:var(--mist);border-radius:8px;
-  font-size:14px;line-height:1.45;
+/* Sa ndalesa ka perpara, dhe sa prej tyre nuk presin. */
+.lst__sa{margin:2px 0 12px;font-size:13px;color:var(--ink-mute)}
+.lst__sa b{color:var(--stopped);font-weight:600}
+
+/* Porosia eshte arsyeja e kartes: çfare duhet ngarkuar ne furgon. Me
+   pare rrinte ne nje kuti gri, pra me e zbehte se adresa — dhe adresa
+   nuk i thote distributorit se çfare te marre me vete. Tani eshte
+   rreshti me i forte pas emrit. */
+.ord__porosi{
+  margin-top:7px;font-size:16px;line-height:1.4;color:var(--ink);font-weight:500;
 }
+/* Vendi: adresa dhe harta ne nje rresht, harta si cak i prekshem.
+   Shtypet ne makine, shpesh me doreza. */
+.ord__vend{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
+.ord__adr{font-size:13px;color:var(--ink-mute);line-height:1.45;flex:1;min-width:140px}
+.ord__harte{
+  flex:none;font-size:13px;font-weight:500;color:var(--sky-ink);
+  padding:6px 0;text-decoration:none;border-bottom:1px solid currentColor;
+}
+.ord__harte:hover{filter:brightness(1.2)}
 .ord__arsye{margin-top:8px;padding:9px 11px;background:var(--note);border-radius:8px;
   font-size:14px;line-height:1.45;color:var(--stopped)}
-.ord__fund{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap}
-.ord__ku{flex:1;min-width:120px;font-size:12px;color:var(--ink-mute)}
-.ord__act{flex:none;display:flex;gap:8px}
+.ord__meta{margin-top:9px;font-size:12px;color:var(--ink-mute)}
+/* Rreshti i veprimeve: gjithmone poshte, gjithmone ne te njejten
+   lartesi nga fundi i kartes. Butoni kryesor eshte i fundit ne rend,
+   pra nen gishtin e djathte ne nje telefon te mbajtur me nje dore. */
+.ord__act{display:flex;gap:8px;margin-top:12px}
+.ord__act .act{flex:1}
 .act--ok{background:var(--done);border-color:var(--done);color:#fff}
 .act--ok:hover{background:var(--done);filter:brightness(.94);color:#fff}
 
@@ -1101,6 +1130,25 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 .tabs.tabs--tre{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:560px){.tabs--rrjeta{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:900px){.tabs--rrjeta{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
+
+/* Nje skede e fundit qe mbetet vetem ne rreshtin e saj duket si gabim
+   faqeje, jo si zgjedhje. Kur numri i skedave nuk ndahet me numrin e
+   shtyllave, e fundit e ze rreshtin e plote. Rregulli nuk permend asnje
+   numer skedash: vlen edhe kur shtohet ose hiqet nje e tille.
+   Specifika mbahet me .tabs perpara, njesoj si rregullat siper. */
+/* nth-of-type, jo nth-child: brenda kesaj rrjete rri edhe shenja
+   rreshqitese e skedave, nje <span>. Me nth-child ajo numerohet si femija
+   i pare dhe i zhvendos te gjithe butonat me nje — pra rregulli nuk zuri
+   fare. nth-of-type numeron vetem butonat. */
+.tabs.tabs--rrjeta button:last-of-type:nth-of-type(odd){grid-column:1/-1}
+@media (min-width:560px){
+  .tabs.tabs--rrjeta button:last-of-type:nth-of-type(odd){grid-column:auto}
+  .tabs.tabs--rrjeta button:last-of-type:nth-of-type(3n+1){grid-column:1/-1}
+}
+@media (min-width:900px){
+  .tabs.tabs--rrjeta button:last-of-type:nth-of-type(3n+1){grid-column:auto}
+  .tabs.tabs--rrjeta button:last-of-type:nth-of-type(6n+1){grid-column:1/-1}
+}
 
 .tabs--rrjeta button{
   /* Ishte "baseline". Me nje etikete dhe nje numer kjo duket e rregullt, por

@@ -74,7 +74,14 @@ async function ngarko() {
     return;
   }
 
-  let html = '<ul class="lst">';
+  /* Permbledhja ne krye. Distributori qe nis diten do te dije se sa
+     ndalesa ka perpara dhe sa prej tyre nuk presin — jo ta numeroje
+     vete duke rreshqitur listen. */
+  const urg = lista.filter(o => o.urgency === 'urgjente').length;
+  let html = `<p class="lst__sa">${lista.length} ${
+    lista.length === 1 ? 'porosi' : 'porosi'}${
+    urg ? ` · <b>${urg} urgjente</b>` : ''}</p><ul class="lst">`;
+
   for (const o of lista) {
     const urgjente = o.urgency === 'urgjente';
     const ku = [o.territory_name, o.plan_title].filter(Boolean).map(escapeHtml).join(' · ');
@@ -84,23 +91,32 @@ async function ngarko() {
       : o.picked_up_at ? 'marrë ' + ora(new Date(o.picked_up_at))
       : dataShkurt(new Date(o.order_date + 'T00:00:00'));
 
+    /* Harta si rresht i prekshem, jo si lidhje e vogel brenda nje
+       rreshti gri. Distributori e shtyp ne makine, shpesh me doreza. */
+    const harta = (o.latitude != null && o.longitude != null)
+      ? lidhjetEHartes(o.latitude, o.longitude) : [];
+
     html += `<li class="ord${urgjente ? ' ord--urgjente' : ''}" data-o="${o.order_id}">
       <div class="ord__top">
         <span class="ord__name">${escapeHtml(o.client_name || '(pa emër)')}</span>
         ${urgjente ? '<span class="flamur">urgjente</span>' : ''}
       </div>
-      ${o.address_text ? `<div class="ord__adr">${escapeHtml(o.address_text)}${
-        (o.latitude != null && o.longitude != null)
-          ? lidhjetEHartes(o.latitude, o.longitude).map(l =>
-              ` · <a target="_blank" rel="noopener"
-                   href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('') : ''
-      }</div>` : ''}
-      ${o.note ? `<div class="ord__note">${escapeHtml(o.note)}</div>` : ''}
+      ${/* Porosia eshte arsyeja e kesaj karte: çfare duhet ngarkuar.
+           Rri e para dhe me e dukshme se gjithçka tjeter. */''}
+      ${o.note ? `<div class="ord__porosi">${escapeHtml(o.note)}</div>` : ''}
+      ${o.address_text || harta.length
+        ? `<div class="ord__vend">
+             ${o.address_text ? `<span class="ord__adr">${escapeHtml(o.address_text)}</span>` : ''}
+             ${harta.map(l => `<a class="ord__harte" target="_blank" rel="noopener"
+                   href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('')}
+           </div>` : ''}
       ${o.undelivered_reason ? `<div class="ord__arsye">${escapeHtml(o.undelivered_reason)}</div>` : ''}
-      <div class="ord__fund">
-        <span class="ord__ku">${ku}${ku ? ' · ' : ''}${escapeHtml(koha)}</span>
-        <span class="ord__act">${butonat(o)}</span>
-      </div>
+      <div class="ord__meta">${ku}${ku ? ' · ' : ''}${escapeHtml(koha)}</div>
+      ${/* Veprimet gjithmone ne rreshtin e vet, gjithmone ne te njejtin
+           vend. Me pare rrinin here djathtas nje rreshti teksti e here
+           poshte tij, varesisht sa i gjate ishte ai tekst — pra syri
+           duhej ta rigjente butonin ne çdo karte. */''}
+      <div class="ord__act">${butonat(o)}</div>
     </li>`;
   }
   out.innerHTML = html + '</ul>';
