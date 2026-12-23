@@ -42,6 +42,18 @@ const RAPORTET = {
                     r.mbulimi, r.vizita, r.porosi],
     bosh: 'Asnjë terren me pika.'
   },
+  probleme: {
+    etiketa: 'Problemet e terrenit', skeda: 'Problemet',
+    rpc: 'report_problems',
+    krye: ['Terreni','Arsyeja','Sa herë','Ende të hapura','Pika të ndryshme'],
+    numra: 2,
+    /* "Sa here" dhe "Pika te ndryshme" ndahen me qellim: dhjete raporte
+       nga nje pike e vetme jane nje dyqan kokeforte, ndersa dhjete nga
+       dhjete pika jane nje model qe kerkon vendim. Nje numer i vetem i
+       ngaterron te dyja. */
+    rresht: (r) => [r.territory_name, r.kategoria, r.sa, r.te_hapura, r.pika_te_ndryshme],
+    bosh: 'Asnjë problem i shënuar në këtë interval.'
+  },
   pambuluar: {
     etiketa: 'Pa vizitë', skeda: 'Pa vizitë',
     rpc: 'report_uncovered',

@@ -167,3 +167,56 @@ begin
 end $yr$;
 
 rollback;
+
+-- Raporti i problemeve.
+-- Prova qe ka rendesi: menaxherja dhe administratorja hapin te njejtin
+-- ekran, dhe raporti duhet t'i kthejë secilës vetëm atë që i takon — pa
+-- asnjë kontroll roli brenda funksionit.
+begin;
+set local role authenticated;
+
+do $rp$
+declare v_imi uuid; n int; v_sa int;
+begin
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  select client_id into v_imi from public.route_plan_clients
+   where removed_at is null and client_id in (select app.accessible_client_ids()) limit 1;
+
+  perform public.shto_problem(gen_random_uuid(), v_imi, 'mbyllur');
+  perform public.shto_problem(gen_random_uuid(), v_imi, 'mbyllur');
+  perform public.shto_problem(gen_random_uuid(), v_imi, 'nuk_pranon');
+
+  -- R1: administratorja i sheh te numeruara sipas arsyes
+  perform set_config('request.jwt.claim.sub','55555555-5555-4555-8555-555555555555',true);
+  select sa into v_sa from public.report_problems(current_date - 7, current_date)
+   where kategoria = 'Dyqani i mbyllur';
+  if v_sa is distinct from 2 then
+    raise exception 'F1 DESHTOI: u numeruan % dyqane te mbyllura, pritej 2', v_sa;
+  end if;
+  raise notice 'F1 ok: raporti numeron sipas arsyes (% te mbyllura)', v_sa;
+
+  -- R2: tri raporte nga nje pike e vetme numerohen si nje pike
+  select pika_te_ndryshme into n from public.report_problems(current_date - 7, current_date)
+   where kategoria = 'Dyqani i mbyllur';
+  if n <> 1 then
+    raise exception 'F2 DESHTOI: pikat e ndryshme ishin %, pritej 1', n;
+  end if;
+  raise notice 'F2 ok: dy raporte nga e njejta pike numerohen si nje pike';
+
+  -- R3: intervali respektohet
+  select count(*) into n from public.report_problems(current_date - 30, current_date - 20);
+  if n <> 0 then
+    raise exception 'F3 DESHTOI: nje interval i vjeter ktheu % rreshta', n;
+  end if;
+  raise notice 'F3 ok: intervali i datave respektohet';
+
+  -- R4: distributori nuk merr asgje, sepse nuk i sheh problemet fare
+  perform set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+  select count(*) into n from public.report_problems(current_date - 7, current_date);
+  if n <> 0 then
+    raise exception 'F4 DESHTOI: distributori mori % rreshta raporti', n;
+  end if;
+  raise notice 'F4 ok: raporti ndjek te njejtat leje si lista';
+end $rp$;
+
+rollback;
