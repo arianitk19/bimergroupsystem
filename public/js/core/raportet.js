@@ -45,7 +45,7 @@ const RAPORTET = {
   probleme: {
     etiketa: 'Problemet e terrenit', skeda: 'Problemet',
     rpc: 'report_problems',
-    krye: ['Terreni','Arsyeja','Sa herë','Ende të hapura','Pika të ndryshme'],
+    krye: ['Terreni','Arsyeja','Sa herë','Të hapura','Pika'],
     numra: 2,
     /* "Sa here" dhe "Pika te ndryshme" ndahen me qellim: dhjete raporte
        nga nje pike e vetme jane nje dyqan kokeforte, ndersa dhjete nga
