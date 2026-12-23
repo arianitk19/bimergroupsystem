@@ -1,9 +1,10 @@
 import { sb } from './core/sb.js';
 import { requireProfile, signOut } from './core/auth.js';
-import { el, setBusy, showAlert, hideAlert, escapeHtml} from './core/ui.js';
+import { el, setBusy, showAlert, hideAlert, escapeHtml, fletë} from './core/ui.js';
 import { registerSW } from './core/pwa.js';
 import { lidhTemen } from './core/tema.js';
-import { sa as saNeRadhe, sadeshtuara, degjo as degjoRadhen } from './core/radha.js';
+import { sa as saNeRadhe, sadeshtuara, deshtuarat, riprovo, pershkrimi,
+         radhaIPlote, degjo as degjoRadhen, derdh } from './core/radha.js';
 import * as Kambana from './core/kambana.js';
 import { gjendja, kerkoLejen, degjoRiperteritjen } from './core/njoftimet.js';
 import * as Instalo from './core/instalo.js';
@@ -353,6 +354,72 @@ function deshtoiPaneli(e) {
 /* Shirit i hollë kur s'ka lidhje ose kur ka punë që pret të dërgohet.
    Agjenti duhet ta dijë pse lista nuk ngarkohet — dhe, më e rëndësishmja,
    se vizitat e tij nuk humbën, thjesht presin sinjalin. */
+const koha = (k) => {
+  if (!k) return '';
+  const d = new Date(k);
+  return isNaN(d) ? '' : d.toLocaleString('sq', { day: 'numeric', month: 'short',
+                                                  hour: '2-digit', minute: '2-digit' });
+};
+
+/* ===================================================== puna e paruajtur
+   Nje veprim qe deshton nuk humbet: radha e ruan me arsyen e vet. Por
+   deri tani askush nuk i shihte dot, pra agjentja dinte vetem se "nje
+   veprim nuk u ruajt" — pa ditur cili, pse, as si te vazhdonte.
+
+   Kjo flete eshte rruga e dales. Tregon çfare pret, çfare deshtoi dhe
+   pse; lejon nje prove te dyte, sepse shumica e refuzimeve jane te
+   perkohshme; dhe, nese asgje nuk ndihmon, e nxjerr gjithçka si tekst
+   qe agjentja t'ia dergoje administratores. Puna e nje dite nuk humbet
+   per shkak te nje gabimi qe askush nuk e sheh. */
+function fletaEPunes() {
+  const pret = radhaIPlote();
+  const keq  = deshtuarat();
+
+  const rresht = (op, eKeq) => `
+    <li class="pun__it${eKeq ? ' pun__it--keq' : ''}">
+      <div class="pun__t">${escapeHtml(pershkrimi(op))}</div>
+      <div class="pun__k">${escapeHtml(koha(op.kur))}</div>
+      ${eKeq ? `<div class="pun__a">${escapeHtml(op.arsyeja || '')}</div>
+        <button type="button" class="act" data-riprovo="${escapeHtml(op.id)}">Provo sërish</button>`
+      : '<div class="pun__k">niset vetë kur të kthehet interneti</div>'}
+    </li>`;
+
+  const wrap = fletë(`
+    <div class="sheet__h">Puna e paruajtur</div>
+    <div class="sheet__sub">${pret.length + keq.length === 0
+      ? 'Gjithçka u ruajt. Nuk ka asgjë në pritje.'
+      : 'Asgjë nuk humbet. Këto presin ose duan një provë të dytë.'}</div>
+    ${pret.length ? `<h3 class="nen">Po presin (${pret.length})</h3>
+      <ul class="pun">${pret.map(o => rresht(o, false)).join('')}</ul>` : ''}
+    ${keq.length ? `<h3 class="nen">Nuk u ruajtën (${keq.length})</h3>
+      <ul class="pun">${keq.map(o => rresht(o, true)).join('')}</ul>` : ''}
+    <div class="sheet__btns">
+      ${keq.length ? '<button class="btn btn--ghost2" id="punKopjo" type="button">Kopjo për administratoren</button>' : ''}
+      <button class="btn" data-x type="button">Mbyll</button>
+    </div>`);
+
+  wrap.querySelectorAll('[data-riprovo]').forEach(b =>
+    b.addEventListener('click', () => {
+      setBusy(b, true, 'Po provoj…');
+      riprovo(b.dataset.riprovo);
+      setTimeout(() => { wrap.querySelector('[data-x]').click(); fletaEPunes(); }, 600);
+    }));
+
+  const kop = wrap.querySelector('#punKopjo');
+  if (kop) kop.addEventListener('click', async () => {
+    /* Rruga e fundit: nese asgje nuk punon, puna del si tekst dhe shkon
+       me dore. Me mire e shkruar ne nje mesazh sesa e humbur. */
+    const teksti = keq.map(o =>
+      `• ${pershkrimi(o)} — ${koha(o.kur)} — ${o.arsyeja || ''}`).join('\n');
+    try {
+      await navigator.clipboard.writeText('BIMER — punë e paruajtur:\n' + teksti);
+      setBusy(kop, false, 'U kopjua');
+    } catch {
+      setBusy(kop, false, 'Kopjimi nuk u lejua');
+    }
+  });
+}
+
 function shiriti() {
   const n = saNeRadhe();
   /* Veprimet qe deshtuan vertet — jo per rrjetin, por sepse serveri i
@@ -373,13 +440,28 @@ function shiriti() {
 
   b.classList.toggle('netbar--pret', !jashte && n > 0 && !d);
   b.classList.toggle('netbar--keq', d > 0);
+  /* Shiriti behet buton: nje numer pa rruge perpara eshte lajm i keq dhe
+     asgje me shume. Duke e shtypur, agjentja sheh çfare pret, çfare
+     deshtoi dhe pse — dhe mund ta provoje perseri. */
+  if (!b.dataset.lidhur) {
+    b.dataset.lidhur = '1';
+    b.setAttribute('role', 'button');
+    b.setAttribute('tabindex', '0');
+    b.addEventListener('click', fletaEPunes);
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fletaEPunes(); }
+    });
+  }
   if (d > 0) {
-    b.textContent = `${d} ${d === 1 ? 'veprim nuk u ruajt' : 'veprime nuk u ruajtën'}` +
-      ' — lajmëro administratoren.';
+    /* "Lajmëro administratoren" ishte e vetmja gje qe mund te thuhej kur
+       shiriti ishte vetem tekst. Tani ka nje rruge me te mire: shtypja
+       e hap listen, tregon arsyen dhe lejon nje prove te dyte. */
+    b.textContent = `${d} ${d === 1 ? 'veprim nuk u ruajt' : 'veprime nuk u ruajtën'}`
+      + ' — shtyp për t\'i parë';
     return;
   }
   b.textContent = jashte
-    ? (n ? `Pa lidhje — ${n} ${n === 1 ? 'veprim i ruajtur' : 'veprime të ruajtura'}, do të dërgohen vetë.`
+    ? (n ? `Pa lidhje — ${n} ${n === 1 ? 'veprim i ruajtur' : 'veprime të ruajtura'}, nisen vetë`
          : 'Pa lidhje me internetin — të dhënat e reja nuk ngarkohen.')
     : `Po dërgohen ${n} ${n === 1 ? 'veprim' : 'veprime'}…`;
 }

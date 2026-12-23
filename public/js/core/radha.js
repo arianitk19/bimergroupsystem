@@ -49,9 +49,54 @@ export function problemRrjeti(e) {
 }
 
 export function sa()          { return lexo(ÇELESI).length; }
+/* Jo vetem numri, por vete veprimet: fleta e punes se paruajtur duhet te
+   tregoje ÇFARE pret, jo sa. Nje numer pa permbajtje nuk i jep agjentes
+   asnje rruge perpara. */
+export function radhaIPlote() { return lexo(ÇELESI); }
 export function sadeshtuara() { return lexo(DESHTUARA).length; }
 export function deshtuarat()  { return lexo(DESHTUARA); }
 export function pastroDeshtuarat() { shkruaj(DESHTUARA, []); njofto(); }
+
+/* Nje veprim i deshtuar kthehet ne radhe per nje prove te dyte.
+   -------------------------------------------------------------------
+   Deri tani ai rrinte i shenuar dhe asgje nuk mund te behej me te. Por
+   shumica e refuzimeve te verteta jane te perkohshme: nje seance qe
+   skadoi, nje leje qe sapo u ndryshua, nje rresht qe u bllokua per nje
+   çast. Pa nje prove te dyte, agjenti e humbte viziten dhe duhej ta
+   rifuste nga kujtesa — ose ta humbte fare. */
+export function riprovo(id) {
+  const d = lexo(DESHTUARA);
+  const op = d.find(x => x.id === id);
+  if (!op) return false;
+  shkruaj(DESHTUARA, d.filter(x => x.id !== id));
+  const r = lexo(ÇELESI);
+  /* Id-ja mbetet e njejta: serveri e njeh dhe nuk krijon dublikate nese
+     veprimi i pare kishte kaluar pjeserisht. */
+  r.push({ id: op.id, veprimi: op.veprimi, args: op.args, kur: op.kur });
+  shkruaj(ÇELESI, r);
+  njofto();
+  derdh();
+  return true;
+}
+
+/* Çfare eshte ky veprim, me fjale qe i kupton agjentja.
+   Pa kete, lista do te tregonte "check_out" dhe nje varg id-sh — gje qe
+   nuk i thote asgje atij qe duhet te vendose çfare te beje. */
+export function pershkrimi(op) {
+  const a = op.args || {};
+  switch (op.veprimi) {
+    case 'check_in':        return 'Fillimi i një vizite';
+    case 'check_out':       return 'Mbyllja e një vizite'
+      + (a.p_has_order ? ', me porosi' : '');
+    case 'shto_problem':    return 'Një problem i shënuar';
+    case 'ndrysho_komentin':return 'Ndryshimi i një komenti';
+    case 'add_plan_client': return 'Një pikë e re: ' + (a.p_name || '');
+    case 'reorder_plan_clients': return 'Renditja e pikave';
+    case 'ruaj_lokacionin': return 'Ruajtja e një lokacioni';
+    case 'prano_lokacionin':return 'Pranimi i lokacionit';
+    default:                return op.veprimi;
+  }
+}
 
 export function degjo(fn) { degjuesit.add(fn); return () => degjuesit.delete(fn); }
 function njofto() { for (const fn of degjuesit) { try { fn(); } catch { /* */ } } }
