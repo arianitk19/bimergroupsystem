@@ -3,7 +3,8 @@ import { requireProfile, signOut } from './core/auth.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml} from './core/ui.js';
 import { registerSW } from './core/pwa.js';
 import { lidhTemen } from './core/tema.js';
-import { sa as saNeRadhe, degjo as degjoRadhen } from './core/radha.js';
+import { sa as saNeRadhe, sadeshtuara, degjo as degjoRadhen } from './core/radha.js';
+import * as Kambana from './core/kambana.js';
 import { gjendja, kerkoLejen, degjoRiperteritjen } from './core/njoftimet.js';
 import * as Instalo from './core/instalo.js';
 import { renderAgjent } from './agjent.js';
@@ -354,10 +355,15 @@ function deshtoiPaneli(e) {
    se vizitat e tij nuk humbën, thjesht presin sinjalin. */
 function shiriti() {
   const n = saNeRadhe();
+  /* Veprimet qe deshtuan vertet — jo per rrjetin, por sepse serveri i
+     refuzoi — dilnin nga radha dhe nuk i shihte askush. Agjenti mbetej
+     duke besuar se vizita u ruajt. Tani shiriti e thote, dhe nuk ikën
+     derisa ta dije. */
+  const d = sadeshtuara();
   const jashte = !navigator.onLine;
   let b = document.getElementById('netbar');
 
-  if (!jashte && !n) { if (b) b.remove(); return; }
+  if (!jashte && !n && !d) { if (b) b.remove(); return; }
 
   if (!b) {
     b = document.createElement('div');
@@ -365,7 +371,13 @@ function shiriti() {
     document.querySelector('.app').prepend(b);
   }
 
-  b.classList.toggle('netbar--pret', !jashte && n > 0);
+  b.classList.toggle('netbar--pret', !jashte && n > 0 && !d);
+  b.classList.toggle('netbar--keq', d > 0);
+  if (d > 0) {
+    b.textContent = `${d} ${d === 1 ? 'veprim nuk u ruajt' : 'veprime nuk u ruajtën'}` +
+      ' — lajmëro administratoren.';
+    return;
+  }
   b.textContent = jashte
     ? (n ? `Pa lidhje — ${n} ${n === 1 ? 'veprim i ruajtur' : 'veprime të ruajtura'}, do të dërgohen vetë.`
          : 'Pa lidhje me internetin — të dhënat e reja nuk ngarkohen.')
@@ -386,6 +398,9 @@ degjoRadhen(shiriti);
   }
   el('#who').textContent = emri(profile);
   el('#role').textContent = ROLE_SQ[profile.role] || profile.role;
+  /* Kambana nuk varet nga roli: çdo perdorues merr njoftime per punen e
+     vet. Nuk niset pa profil, sepse pa te nuk dihet kujt i perkasin. */
+  if (!profile.offline) Kambana.nis(profile.id);
   if (profile.offline) shfaqOffline();
   render();
   window.addEventListener('hashchange', render);

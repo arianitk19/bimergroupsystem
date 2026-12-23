@@ -118,6 +118,29 @@ async function viewPlanPicker() {
     return;
   }
 
+  /* Numrat e javes merren njehere, jo ne çdo shkronje te kerkimit. Dhe
+     shfaqen vetem kur lista nuk eshte e filtruar: kur agjenti po kerkon
+     nje plan, ai ka nje qellim ne koke dhe çdo gje tjeter mbi liste e
+     largon prej tij. */
+  let javaIme = null;
+  const shiritiIJaves = () => {
+    if (!javaIme) return '';
+    const j = javaIme;
+    const qeliza = [
+      [j.vizita, j.vizita === 1 ? 'vizitë' : 'vizita'],
+      [j.pika_unike, j.pika_unike === 1 ? 'pikë' : 'pika'],
+      [j.dite_pune, j.dite_pune === 1 ? 'ditë' : 'ditë'],
+      [j.porosi, j.porosi === 1 ? 'porosi' : 'porosi']
+    ];
+    if (j.minuta_mesatare) qeliza.push([j.minuta_mesatare + '′', 'mesatarja']);
+    if (j.probleme) qeliza.push([j.probleme, j.probleme === 1 ? 'problem' : 'probleme']);
+    return `<section class="java" aria-label="Java ime">
+      <h2 class="java__h">Java ime</h2>
+      <div class="java__rr">${qeliza.map(([n, t]) =>
+        `<div class="java__q"><b>${n}</b><span>${escapeHtml(t)}</span></div>`).join('')}</div>
+    </section>`;
+  };
+
   const draw = () => {
     const f = filtri.trim().toLowerCase();
     const lista = f
@@ -125,7 +148,7 @@ async function viewPlanPicker() {
       : data;
     if (!lista.length) { out.innerHTML = '<p class="empty">Asnjë plan nuk përputhet.</p>'; return; }
 
-    let html = '<ul class="plans">', dita = null;
+    let html = (f ? '' : shiritiIJaves()) + '<ul class="plans">', dita = null;
     for (const p of lista) {
       if (p.workday !== dita) {
         dita = p.workday;
@@ -146,6 +169,19 @@ async function viewPlanPicker() {
 
   el('#q').addEventListener('input', (e) => { filtri = e.target.value; draw(); });
   filtri = ''; draw();
+
+  /* Thirret pas vizatimit te pare, jo para: lista e planeve eshte ajo qe
+     i duhet agjentit ne çast, dhe nuk duhet te prese numrat e javes. Kur
+     ata mberrijne, rreshti shtohet siper pa e prekur listen. */
+  sb.rpc('java_ime', { p_dite: 7 })
+    .then(({ data, error }) => {
+      if (error || !data || !data[0]) return;
+      const j = data[0];
+      if (!j.vizita && !j.probleme) return;   // java e pare: asgje per te treguar
+      javaIme = j;
+      if (!filtri.trim()) draw();
+    })
+    .catch(() => { /* pa numra: lista punon njesoj */ });
 }
 
 function hapPlanin(id) {

@@ -3,7 +3,7 @@
    kur ka lidhje — ndryshe nje version i vjeter do te ngelte i ngujuar ne
    telefonat e agjenteve pas çdo publikimi te ri.
    Te dhenat e Supabase-s nuk ruhen kurre. */
-const CACHE = 'bimer-shell-v48';
+const CACHE = 'bimer-shell-v49';
 
 const SHELL = [
   '/', '/index.html', '/app.html',
@@ -19,7 +19,7 @@ const SHELL = [
      prej tyre drejtperdrejt, pra pa to nje hapje e pare pa internet pas nje
      perditesimi nuk deshton bukur: importi bie dhe ekrani mbetet bosh. */
   '/js/core/njoftimet.js', '/js/core/instalo.js', '/js/core/raportet.js',
-  '/js/core/problemet.js',
+  '/js/core/problemet.js', '/js/core/kambana.js',
   '/js/login.js', '/js/app.js', '/js/agjent.js', '/js/menaxher.js', '/js/distributor.js', '/js/admin.js', '/js/core/xlsx.js',
   '/assets/logo.png', '/assets/logo-light.png',
   '/assets/icon-192.png', '/assets/icon-512.png',

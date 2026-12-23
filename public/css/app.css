@@ -1493,3 +1493,77 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
    dhe pa ngjyre te forte, sepse nje problem i shenuar nuk eshte lajm i
    mire qe duhet festuar. */
 .prob__foton--kryer{color:var(--ok-fg);font-weight:500}
+
+/* ===================================================================
+   Kambana e njoftimeve
+   ------------------------------------------------------------------
+   Rri ne koke, majtas tema-s, sepse eshte gjeja qe shikohet shpesh dhe
+   dalja eshte gjeja qe shtypet gabimisht: distanca mes tyre eshte
+   mbrojtje, jo rastesi.
+   =================================================================== */
+.top__kmb{
+  position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;
+  border:0;border-radius:10px;background:none;color:var(--ink-soft);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background .16s ease,color .16s ease;
+}
+.top__kmb:hover{color:var(--ink);background:var(--mist)}
+.top__kmb:active{background:var(--line-soft)}
+/* Numri rri siper e djathtas, me nje unaze ne ngjyren e kokes qe ta
+   ndaje nga vija e kambanes — pa te, shifra dhe vija perzihen ne ekran
+   te vogel dhe nuk lexohet asnjera. */
+.top__kmbn{
+  position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;
+  display:grid;place-items:center;border-radius:9px;
+  background:var(--stopped);color:#fff;font-size:11px;font-weight:700;
+  line-height:1;box-shadow:0 0 0 2px var(--paper);
+}
+
+.kmb{list-style:none;display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.kmb__it{padding:12px 2px;border-bottom:1px solid var(--line-soft)}
+.kmb__it:last-child{border-bottom:0}
+/* I palexuari mbahet me nje pike ne te majte, jo me sfond te ngjyrosur:
+   nje liste me gjysmen e rreshtave te ngjyrosur lexohet si gabim, jo si
+   theksim. */
+.kmb__it--re{position:relative;padding-left:16px}
+.kmb__it--re::before{
+  content:"";position:absolute;left:0;top:18px;width:7px;height:7px;
+  border-radius:50%;background:var(--sky-ink);
+}
+.kmb__t{font-size:15px;font-weight:600;color:var(--ink)}
+.kmb__it--re .kmb__t{font-weight:700}
+.kmb__b{margin-top:3px;font-size:14px;color:var(--ink-soft)}
+.kmb__k{margin-top:5px;font-size:12px;color:var(--ink-mute)}
+
+/* Nje veprim qe deshtoi vertet nuk eshte "po pret": shiriti e nderron
+   ngjyren qe te mos ngaterrohet me durimin e nje rrjeti te ngadalte. */
+.netbar--keq{background:var(--warn-bg);color:var(--warn-fg);font-weight:500}
+
+/* ===================================================================
+   Java ime — numrat e vete agjentit
+   ------------------------------------------------------------------
+   Rri mbi listen e planeve, dhe zhduket sapo agjenti nis te kerkoje:
+   kur ai di se çfare kerkon, gjithçka tjeter mbi liste e largon.
+
+   Pa ngjyra dhe pa shigjeta lart a poshte. Keto numra nuk jane nje
+   vleresim i punes se tij — jane thjesht ajo qe beri. Nje shigjete e
+   kuqe mbi nje jave me pak vizita do ta kthente nje liste pune ne nje
+   gjykim, dhe sistemi nuk ka asnje te drejte ta bej ate.
+   =================================================================== */
+.java{margin:2px 0 18px}
+.java__h{
+  font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-mute);margin-bottom:8px;
+}
+/* Rrjete, jo rresht qe rreshqet. Gjashte qeliza nuk hyjne ne gjeresine e
+   nje telefoni, dhe nje rresht qe rreshqet i fsheh dy te fundit pas
+   buzes — pra agjenti nuk e di as qe jane aty. Tre kolona i tregojne te
+   gjitha njeheresh, pa asnje levizje. */
+.java__rr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (min-width:560px){ .java__rr{grid-template-columns:repeat(6,1fr)} }
+.java__q{
+  padding:10px 12px;min-width:0;
+  border:1px solid var(--line);border-radius:var(--r);background:var(--paper);
+}
+.java__q b{display:block;font-size:19px;font-weight:600;color:var(--ink);line-height:1.1}
+.java__q span{display:block;margin-top:3px;font-size:12px;color:var(--ink-mute)}
