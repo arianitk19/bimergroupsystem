@@ -1661,3 +1661,31 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 }
 .java__q b{display:block;font-size:19px;font-weight:600;color:var(--ink);line-height:1.1}
 .java__q span{display:block;margin-top:3px;font-size:12px;color:var(--ink-mute)}
+
+/* ===================================================================
+   Rreshti i perdoruesit ne telefon
+   ------------------------------------------------------------------
+   .usr__act kishte `flex:none` dhe nuk mbeshtillej: pese kontrolle —
+   dy lista dhe tre butona — rrinin ne nje rresht te vetem 538 piksel te
+   gjere mbi nje ekran 375. "Fshi" mbaronte 183 piksel jashte, dhe e
+   gjithe faqja rreshqiste anash per ta arritur.
+
+   Nje faqe qe rreshqet anash ne telefon nuk eshte veç e shemtuar: çdo
+   prekje e gabuar e zhvendos, dhe butoni qe fshin nje perdorues rri
+   pikerisht aty ku gishti shkon per ta kthyer faqen ne vend.
+   =================================================================== */
+@media (max-width:559px){
+  .usr__body{flex-basis:100%}
+  .usr__act{flex:1 1 100%;flex-wrap:wrap;gap:7px}
+  /* Dy listat ndajne rreshtin pergjysme; butonat marrin sa u duhet dhe
+     mbeshtillen vete. min-width:0 e lejon secilin te ngushtohet — pa te,
+     permbajtja e tyre e mban rreshtin te gjere dhe mbeshtjellja nuk ben
+     asgje. */
+  .usr__act select{flex:1 1 calc(50% - 4px);min-width:0}
+  .usr__act .act{flex:1 1 auto;min-width:0}
+  /* Fshirja eshte e pakthyeshme. Nuk rritet si te tjeret — perndryshe,
+     duke zene rreshtin e vet, ajo behej butoni me i madh i rreshtit, pra
+     me i dukshmi. Mbetet e vogel dhe e shtyre ne skajin e kundert nga
+     "Çaktivizo", qe nje gisht me nxitim te mos i ngaterroje. */
+  .usr__act .act--rrezik{flex:0 0 auto;margin-left:auto}
+}
