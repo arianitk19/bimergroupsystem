@@ -30,6 +30,9 @@ jane terren me vete, pjesa tjeter eshte Prishtina.
 | `visits`, `visit_comments` | Check-in / Check-out dhe komentet |
 | `orders`, `order_items`, `order_status_history` | porosite dhe distribuimi |
 | `audit_logs`, `notifications` | gjurmimi dhe njoftimet |
+| `push_subscriptions` | pajisjet e abonuara per njoftime, me numerues deshtimesh |
+| `problems` | problemet e terrenit: arsyeja si kod, foto opsionale |
+| `visit_comment_history` | versioni i vjeter i çdo komenti te ndryshuar |
 | `import_batches`, `import_rows` | gjurma e plote e importit nga Excel |
 
 ## Dy fusha renditjeje
@@ -229,6 +232,49 @@ Excel eshte nje ZIP me pak XML brenda, dhe hyrjet shkruhen te pangjeshura.
 Numrat dalin si numra, jo si tekst, keshtu qe Excel i mbledh. PDF-ja behet me
 `window.print()` dhe nje fletestil qe heq menyne dhe butonat.
 
+## Puna pa internet
+
+Dukagjini dhe Anamorava kane zona pa sinjal. Pa radhe, nje check-in aty
+deshton dhe agjenti duhet ta rifuse viziten me vone nga kujtesa — pra ora,
+kohezgjatja dhe shpesh edhe vete vizita humbasin.
+
+- Telefoni e cakton **vete** id-ne e vizites dhe oren e sakte. Prandaj
+  check-out-i e di cilen vizite po mbyll edhe pa pare kurre serverin.
+- Veprimi provohet menjehere. Nese deshton per shkak te rrjetit, hyn ne
+  radhe dhe ekrani vazhdon sikur te kishte kaluar.
+- Nje deshtim rrjeti e ndal derdhjen dhe e ruan radhen; nje **gabim i
+  vertete i serverit** e nxjerr veprimin nga radha dhe e shenon si te
+  deshtuar. Shiriti nen koke i tregon te dyja gjendjet veç e veç: "po
+  dergohen" nuk eshte e njejta gje me "nuk u ruajten".
+- Risjellja eshte e sigurt: serveri e njeh te njejten id dhe kthen rreshtin
+  ekzistues ne vend qe te krijoje nje te dyte. E njejta gje vlen per
+  problemet, permes `shto_problem(p_id, ...)`.
+
+Ruhet ne `localStorage`: veprimet jane te vogla dhe te pakta, dhe nje agjent
+qe mbetet jashte linje disa ore nuk e mbush dot.
+
+## Njoftimet
+
+Tre pjese, dhe secila punon edhe pa tjetren:
+
+| Pjesa | Si | Sa shpesh |
+| --- | --- | --- |
+| `puna_e_orarit()` | `pg_cron` | çdo 10 minuta |
+| `nis_derguesin()` -> Edge Function `derguesi` | `pg_cron` + `pg_net` | çdo 5 minuta |
+| Kambana ne koke | lexon vete tabelen | kur hapet aplikacioni |
+
+`puna_e_orarit()` lexon oren **lokale** dhe vendos vete çfare duhet bere.
+Ora nuk ngulitet ne cron me qellim: `pg_cron` punon ne UTC, pra "06:30 UTC"
+do te ishte 07:30 dimrit dhe 08:30 veres. Mbrojtja nga perseritja eshte
+vete radha e njoftimeve — nese per sot ekziston nje njoftim i atij lloji,
+puna nuk perseritet. Pra as rinisja e bazes, as nje cron qe fiket e ndizet,
+nuk prodhojne dy njoftime.
+
+Kambana lexon **te njejten tabele** qe ushqen push-in. Nje njoftim i humbur
+ne telefon — leje e mohuar, telefon pa internet, sistem qe e hoqi —
+gjendet gjithsesi ketu. Filtrimi sipas vetes eshte i detyrueshem: politika
+e lejon administratoren te lexoje njoftimet e te gjitheve.
+
 ## Realtime dhe Storage
 
 Ne Supabase nje tabele nuk transmeton asgje derisa t'i shtohet publikimit
@@ -266,17 +312,24 @@ tyre. Te 15 testet e sigurise kaluan para dhe pas. Lista ditore ra nga
 | Ekzekutimi ne nje projekt real Supabase | **i perfunduar** — projekti `tszailnukiegljvefhzg`, PostgreSQL 17 |
 | Triggeri `on_auth_user_created` mbi `auth.users` | **u aplikua pa probleme** |
 | Struktura e Supabase-s vs ajo lokale | **identike** — te 11 gjurmet md5 perputhen |
-| Testet e sigurise | 15/15 lokalisht; ne Supabase kerkojne llogari reale |
+| Testet e sigurise | pjese e 111 provave qe kalojne; ne Supabase kerkojne llogari reale |
 | Rrjedha e plote mbi Supabase reale | **e provuar** — 17 hapa, llogari prove e krijuar dhe e fshire |
 | `check_in` / `check_out` mbi Supabase reale | **punojne** — vizite, porosi, koment, kohezgjatje |
 | Ngritja e rolit nga agjenti mbi Supabase reale | **e bllokuar** nga trigeri |
 | Izolimi i rajoneve mbi Supabase reale | **i verifikuar** — 0 plane te rajoneve te tjera |
-| Kyçja nga shfletuesi me fjalekalim te vertete | jo ende — kerkon fjalekalimin e pronarit |
-| Realtime i pulsit mbi Supabase reale | jo ende — kerkon nje sesion te vertete |
-| Krijimi i perdoruesve nga vete paneli i adminit | me qellim jo — fjalekalimi nuk kalon kurre neper ekran |
+| Kyçja nga shfletuesi me fjalekalim te vertete | **e bere** — 23.12, si administratore dhe si agjente |
+| Paneli i administratores mbi Supabase reale | **i provuar** — te shtate skedat, ne gjeresi telefoni |
+| Rrjedha e agjentit mbi Supabase reale | **e provuar** — problem me verifikim, check-in, check-out, 0/44 -> 1/44 |
+| Njoftimi i administratores per nje problem | **i provuar** — mberriti sakte nje here |
+| Eksporti PDF dhe Excel i raporteve | **i provuar** — te dy formatet, shkronjat shqip te paprishura |
+| Realtime i pulsit mbi Supabase reale | pjeserisht — treguesi "drejtperdrejt" u pa; perditesimi i gjalle jo ende |
+| Paneli i distributorit mbi Supabase reale | jo ende — kerkon nje porosi te vertete, dhe nuk ka asnje |
+| Paneli i menaxheres mbi Supabase reale | jo ende — kodi ndahet me pamjen "Terreni" qe u provua |
+| Njoftimet ne telefon (push) | jo ende — presin dy çelesa |
+| Krijimi i perdoruesve nga vete paneli i adminit | **punon** — fjalekalimin e vendos administratorja, nuk kalon kurre neper bazen e te dhenave |
 | Kufizimi i tentimeve te hyrjes | konfigurohet ne panelin e Supabase, jo ne SQL |
 | Backup-i dhe procedura e rikthimit | e papercaktuar |
-| Kuptimi i kodeve S, GJ, Q, AD, V | pret te dhena nga klienti |
+| Kuptimi i kodeve S, GJ, Q, AD, V | **i sqaruar nga pronari**: GJ = dyqane "Gjithçka 1€", S = dyqane me gjera shtepiake e kozmetike dhe sallone ondulimi, Q = Qepesi, AD = Art Dekor, V = pika bashkepunuese, X = bashkepunim i nderprere (agjentet nuk shkojne) |
 | Koordinatat GPS te pikave | nuk ekzistojne ne Excel |
 | Katalogu i produkteve per `order_items` | pret te dhena nga klienti |
 
@@ -288,7 +341,7 @@ jane te gjitha ne Free. Kufizimet qe duhen mbajtur parasysh:
 | Burimi | Free | Perdorimi i pritur |
 | --- | --- | --- |
 | Databaza | 500 MB | 2,572 kliente + vizitat e nje viti rrine lirshem brenda |
-| Storage | 1 GB | fotot e profileve, ~11 perdorues |
+| Storage | 1 GB | fotot e problemeve, ~200 KB secila pas ngjeshjes ne telefon |
 | Realtime | 200 lidhje te njekohshme | 11 perdorues |
 | Pauza pas 7 ditesh pa aktivitet | po | nuk ndodh ne perdorim te perditshem |
 
