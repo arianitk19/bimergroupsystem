@@ -133,6 +133,19 @@ function vendosShenjen() {
   sh.style.width = ak.offsetWidth + 'px';
   sh.style.transform = `translateX(${ak.offsetLeft}px)`;
   sh.style.opacity = '1';
+
+  /* Ne telefon shiriti i skedave rreshqet anash, pra skeda e zgjedhur
+     mund te rrije jashte buzes — e zgjedhur, dhe e padukshme. Sillet ne
+     pamje. Kur skedat rrine ne rrjete (ekran i gjere, ose pak skeda),
+     nuk ka çfare te rreshqase dhe kjo nuk ben asgje. */
+  if (tabs.scrollWidth > tabs.clientWidth + 1) {
+    const r = ak.getBoundingClientRect(), rt = tabs.getBoundingClientRect();
+    if (r.left < rt.left + 4 || r.right > rt.right - 4) {
+      /* block:'nearest' e ndalon faqen te kerceje vertikalisht: pa te,
+         sjellja e nje skede ne pamje e rreshqet gjithe faqen. */
+      ak.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    }
+  }
 }
 
 /* Numrat mbi kategorite. Nje shirit qe vetem naviguon nuk thote asgje;

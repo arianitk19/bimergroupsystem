@@ -1136,6 +1136,39 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
    shtyllave, e fundit e ze rreshtin e plote. Rregulli nuk permend asnje
    numer skedash: vlen edhe kur shtohet ose hiqet nje e tille.
    Specifika mbahet me .tabs perpara, njesoj si rregullat siper. */
+/* ------------------------------------------------- shume skeda ne telefon
+   Me shtate skeda, rrjeta me dy shtylla ze rreth 460 piksel — pra
+   administratorja hap panelin dhe sheh skeda, jo pune. Permbajtja nis
+   poshte buzes se ekranit dhe duhet rreshqitur per çdo gje.
+
+   Prandaj, kur skedat jane pese a me shume dhe ekrani eshte i ngushte,
+   ato kthehen ne nje rresht te vetem qe rreshqet anash: rreth 56 piksel
+   ne vend te 460, dhe skeda tjeter duket gjysmake ne buze, gje qe e
+   tregon vete se ka me shume. Nen pese skeda rrjeta mbetet siç ishte —
+   aty ajo i tregon te gjitha njeheresh, dhe kjo eshte me mire.
+
+   :has() numeron butonat; pa te, CSS-ja nuk e di sa jane. */
+@media (max-width:559px){
+  .tabs.tabs--rrjeta:has(button:nth-of-type(5)){
+    display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;
+    /* Ne kete variant skeda e zgjedhur njihet nga sfondi i mbushur, dhe
+       shenja rreshqitese rri e fshehur. position:relative eshte ketu qe,
+       po te shfaqet ndonjehere, te matet ndaj ketij shiriti dhe te
+       rreshqase bashke me butonat, ne vend qe te mbetet ne vend. */
+    position:relative;
+  }
+  .tabs.tabs--rrjeta:has(button:nth-of-type(5))::-webkit-scrollbar{display:none}
+  .tabs.tabs--rrjeta:has(button:nth-of-type(5)) button{
+    flex:none;scroll-snap-align:start;padding-left:15px;padding-right:15px;
+  }
+  /* Rregulli i rreshtit te plote vlen vetem per rrjeten. */
+  .tabs.tabs--rrjeta:has(button:nth-of-type(5)) button:last-of-type:nth-of-type(odd){
+    grid-column:auto;
+  }
+}
+
 /* nth-of-type, jo nth-child: brenda kesaj rrjete rri edhe shenja
    rreshqitese e skedave, nje <span>. Me nth-child ajo numerohet si femija
    i pare dhe i zhvendos te gjithe butonat me nje — pra rregulli nuk zuri
