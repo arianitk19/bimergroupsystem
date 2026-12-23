@@ -513,8 +513,13 @@ async function viewPerdoruesit() {
       html += `<li class="usr__rol">${escapeHtml(ROLE_SQ[roli] || roli)}</li>`;
     }
     const emri = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username;
-    // Agjenti dhe menaxheri pa rajon nuk shohin asgje ne aplikacion.
-    const paRajon = !u.region_id && (u.role === 'agjent' || u.role === 'menaxher');
+    /* Agjenti pa rajon nuk sheh asgje: 0 plane, 0 terrene. Menaxherja
+       pa rajon i sheh te 57 planet dhe te 26 terrenet — kjo u ndryshua
+       kur menaxheret moren pamje te plote mbi gjithçka, dhe ky
+       paralajmerim mbeti pas. Pra ai i thoshte administratores se Edona
+       nuk sheh asgje, ndersa Edona i sheh te gjitha. Nje panel qe
+       gabon per lejet eshte me keq se nje panel qe hesht. */
+    const paRajon = !u.region_id && u.role === 'agjent';
     /* Rreshti yt nuk ka kontrolle: askush nuk duhet ta ndryshoje rolin e vet
        as ta çaktivizoje veten nga ky ekran — nje klikim i rastesishem e mbyll
        panelin e administrimit per veten. */

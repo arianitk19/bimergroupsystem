@@ -252,3 +252,41 @@ exception when insufficient_privilege then
 end $akl$;
 
 rollback;
+-- Rajoni dhe çfare sheh secili.
+-- Paneli i administratores shfaq "pa rajon — nuk sheh asgje" dhe duhet ta
+-- shfaqe VETEM aty ku eshte e vertete. Dikur ai shfaqej edhe per
+-- menaxheret, sepse ishte shkruar para se ato te merrnin pamje te plote,
+-- dhe mbeti pas: i thoshte administratores se menaxherja nuk sheh asgje,
+-- ndersa ajo i shihte te gjitha. Keto dy prova e mbajne te vertete.
+begin;
+
+do $rj$
+declare n int;
+begin
+  -- U1: agjenti pa rajon nuk sheh asgje
+  update public.profiles set region_id = null
+   where id = '11111111-1111-4111-8111-111111111111';
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  select count(*) into n from public.route_plans;
+  if n <> 0 then
+    raise exception 'U1 DESHTOI: agjenti pa rajon pa % plane, pritej 0', n;
+  end if;
+  raise notice 'U1 ok: agjenti pa rajon nuk sheh asnje plan';
+  reset role;
+
+  -- U2: menaxherja pa rajon i sheh te gjitha
+  update public.profiles set region_id = null
+   where id = '44444444-4444-4444-8444-444444444444';
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',true);
+  select count(*) into n from public.route_plans;
+  if n < 1 then
+    raise exception 'U2 DESHTOI: menaxherja pa rajon nuk pa asnje plan — '
+      'nese kjo ndryshon me qellim, paralajmerimi te admin.js duhet rikthyer';
+  end if;
+  raise notice 'U2 ok: menaxherja pa rajon i sheh te gjitha (% plane)', n;
+  reset role;
+end $rj$;
+
+rollback;
