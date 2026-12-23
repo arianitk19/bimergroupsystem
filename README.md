@@ -169,7 +169,36 @@ rreth 200 KB nga 3–5 MB. Pa këtë, një agjente me sinjal të dobët do të
 priste një minutë për çdo foto, dhe një mijë probleme me foto do ta
 mbushnin planin falas.
 
-### 7. Zhvillimi lokal
+### 7. Kopja rezervë
+
+Plani falas nuk mban kopje automatike. Nëse baza humbet, nuk ka nga ku të
+kthehet.
+
+```bash
+export DATABASE_URL='postgresql://...'   # Supabase → Connect → URI
+bash scripts/kopja.sh
+```
+
+Nxjerr një dosje të ngjeshur (~600 KB) plus listën e përdoruesve pa
+fjalëkalime, dhe mban 14 kopjet e fundit. Dy kufij, **të dy të provuar me
+një kthim të vërtetë**:
+
+- Kthimi kërkon një projekt Supabase, jo një Postgres të thatë. Kolona
+  `clients.name_normalized` thërret `extensions.unaccent`, që ekziston
+  vetëm atje; pa të **të gjithë klientët bien pa u vënë re** — baza
+  kthehet me plane e terrene, dhe me zero pika.
+- Llogaritë e hyrjes nuk janë në kopje, sepse rrinë në skemën `auth` të
+  Supabase-s bashkë me fjalëkalimet e koduara. Të dhënat e punës kthehen
+  të plota; kush hyn në sistem rikrijohet me dorë nga lista.
+
+### 8. Fotot pastrohen vetë
+
+Çdo të diel në 03:00, fotot e problemeve të mbyllura më shumë se tre muaj
+më parë hiqen nga kova. Hiqet **vetëm fotoja** — raporti mbetet i plotë:
+kush e shënoi, kur, pse, dhe çfarë u bë. Një problem që rri i hapur e mban
+foton e vet sado kohë të rrijë; aty ajo është ende dëshmi.
+
+### 9. Zhvillimi lokal
 
 ```bash
 cp public/js/core/config.example.js public/js/core/config.js   # mbushe

@@ -19,3 +19,32 @@ grant usage on schema public to anon, authenticated;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant select on auth.users to service_role;
+
+-- ------------------------------------------------------------ storage
+-- Supabase e ka kete skeme te saten. Ketu imitohet aq sa duhet qe
+-- migrimet dhe provat e fotove te ekzekutohen vertet, ne vend qe te
+-- kapercehen ne heshtje — nje prove qe kapercehet duket njesoj si nje
+-- prove qe kalon.
+create schema if not exists storage;
+
+create table if not exists storage.buckets (
+  id                 text primary key,
+  name               text not null,
+  public             boolean not null default false,
+  file_size_limit    bigint,
+  allowed_mime_types text[]
+);
+
+create table if not exists storage.objects (
+  id         uuid primary key default gen_random_uuid(),
+  bucket_id  text references storage.buckets(id),
+  name       text not null,
+  owner      uuid,
+  created_at timestamptz not null default now()
+);
+
+-- Ne Supabase kjo e ndan rrugen ne pjese: 'uuid/foto.jpg' -> {uuid, foto.jpg}.
+create or replace function storage.foldername(name text)
+returns text[] language sql immutable as $$
+  select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name,'/'),1)-1,0)]
+$$;

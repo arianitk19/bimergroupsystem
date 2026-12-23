@@ -220,3 +220,69 @@ begin
 end $rp$;
 
 rollback;
+
+-- Pastrimi i fotove.
+-- Kjo prove mbron dy gjera qe nuk duken: qe hiqet VETEM fotoja, dhe qe
+-- nje problem ende i hapur nuk e humb foten e vet sado kohe te rrije.
+begin;
+set local role authenticated;
+
+do $pf$
+declare v_imi uuid; v_hapur uuid; v_mbyllur uuid; r jsonb; n int;
+begin
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  select client_id into v_imi from public.route_plan_clients
+   where removed_at is null and client_id in (select app.accessible_client_ids()) limit 1;
+
+  v_hapur   := gen_random_uuid();
+  v_mbyllur := gen_random_uuid();
+  perform public.shto_problem(v_hapur,   v_imi, 'mbyllur', null, null, v_imi || '/a.jpg');
+  perform public.shto_problem(v_mbyllur, v_imi, 'mbyllur', null, null, v_imi || '/b.jpg');
+
+  -- mbylle te dytin, dhe vendose mbylljen nje vit me pare
+  perform set_config('request.jwt.claim.sub','55555555-5555-4555-8555-555555555555',true);
+  perform public.mbyll_problemin(v_mbyllur, 'U zgjidh.');
+  reset role;
+  update public.problems set resolved_at = now() - interval '12 months'
+   where id = v_mbyllur;
+  set local role authenticated;
+
+  -- H0: nje perdorues i zakonshem nuk e pastron dot koven
+  begin
+    perform public.pastro_fotot_e_vjetra(3);
+    raise exception 'H0 DESHTOI: nje agjent fshiu fotot e sistemit';
+  exception when insufficient_privilege then
+    raise notice 'H0 ok: pastrimin e ben vetem ora, jo perdoruesit';
+  end;
+
+  reset role;
+  r := public.pastro_fotot_e_vjetra(3);
+  set local role authenticated;
+
+  -- H1: fotoja e problemit te mbyllur prej kohesh u hoq
+  select count(*) into n from public.problems
+   where id = v_mbyllur and photo_path is null;
+  if n <> 1 then
+    raise exception 'H1 DESHTOI: fotoja e vjeter nuk u hoq (%)', r;
+  end if;
+  raise notice 'H1 ok: fotoja e nje problemi te mbyllur prej nje viti u hoq';
+
+  -- H2: por vete problemi mbeti i plote, me shenimin e mbylljes
+  select count(*) into n from public.problems
+   where id = v_mbyllur and resolved_at is not null
+     and btrim(coalesce(resolution_note,'')) <> '';
+  if n <> 1 then
+    raise exception 'H2 DESHTOI: u prek vete problemi, jo vetem fotoja';
+  end if;
+  raise notice 'H2 ok: raporti mbeti i plote — hiqet vetem pamja';
+
+  -- H3: problemi ende i hapur e mban foten e vet
+  select count(*) into n from public.problems
+   where id = v_hapur and photo_path is not null;
+  if n <> 1 then
+    raise exception 'H3 DESHTOI: u hoq fotoja e nje problemi qe rri i hapur';
+  end if;
+  raise notice 'H3 ok: nje problem i hapur e mban foten sado kohe te rrije';
+end $pf$;
+
+rollback;
