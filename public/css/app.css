@@ -1717,3 +1717,45 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   background:var(--note);color:var(--stopped);font-size:13px;line-height:1.45;
 }
 .pun__it .act{margin-top:10px}
+
+/* ===================================================================
+   Ndihma — pikëpyetja në kokë
+   ------------------------------------------------------------------
+   Njejta forme si kambana: ne koke rrine dy butona te barabarte, dhe
+   nje ndryshim madhesie mes tyre do te dukej gabim, jo zgjedhje.
+   =================================================================== */
+.top__ndh{
+  display:grid;place-items:center;width:38px;height:38px;flex:none;
+  border:0;border-radius:10px;background:none;color:var(--ink-soft);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background .16s ease,color .16s ease;
+}
+.top__ndh:hover{color:var(--ink);background:var(--mist)}
+.top__ndh:active{background:var(--line-soft)}
+
+.ndh__hyrje{margin:2px 0 14px;color:var(--ink-mute);font-size:14px;line-height:1.5}
+
+/* Nje seksion i mbyllur. <details> e ben vete hapjen: pa JavaScript, pra
+   punon edhe nese diçka tjeter deshton. */
+.ndh__p{border-top:1px solid var(--line-soft)}
+.ndh__p:last-child{border-bottom:1px solid var(--line-soft)}
+.ndh__t{
+  list-style:none;cursor:pointer;padding:13px 26px 13px 0;position:relative;
+  font-size:15px;font-weight:600;color:var(--ink);
+}
+.ndh__t::-webkit-details-marker{display:none}
+/* Shigjeta kthehet kur seksioni hapet — e vetmja shenje qe tregon gjendjen. */
+.ndh__t::after{
+  content:"";position:absolute;right:4px;top:50%;width:7px;height:7px;
+  border-right:2px solid var(--ink-mute);border-bottom:2px solid var(--ink-mute);
+  transform:translateY(-70%) rotate(45deg);transition:transform .18s ease;
+}
+.ndh__p[open] .ndh__t::after{transform:translateY(-30%) rotate(-135deg)}
+.ndh__h{margin:0 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:9px}
+.ndh__h li{font-size:14px;line-height:1.55;color:var(--ink-soft)}
+
+/* Zgjedhesi i rolit, vetem per administratoren. Kater role nuk hyjne ne nje
+   rresht ne telefon, pra dy e nga dy. */
+.seg--ndh{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 16px}
+.seg--ndh button{font-size:13px;min-height:38px}
+@media (min-width:560px){.seg--ndh{grid-template-columns:repeat(4,1fr)}}

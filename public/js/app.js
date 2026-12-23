@@ -6,6 +6,7 @@ import { lidhTemen } from './core/tema.js';
 import { sa as saNeRadhe, sadeshtuara, deshtuarat, riprovo, pershkrimi,
          radhaIPlote, degjo as degjoRadhen, derdh } from './core/radha.js';
 import * as Kambana from './core/kambana.js';
+import * as Ndihma from './core/ndihma.js';
 import { gjendja, kerkoLejen, degjoRiperteritjen } from './core/njoftimet.js';
 import * as Instalo from './core/instalo.js';
 import { renderAgjent } from './agjent.js';
@@ -483,6 +484,10 @@ degjoRadhen(shiriti);
   /* Kambana nuk varet nga roli: çdo perdorues merr njoftime per punen e
      vet. Nuk niset pa profil, sepse pa te nuk dihet kujt i perkasin. */
   if (!profile.offline) Kambana.nis(profile.id);
+  /* Pikepytja: e njejta koke, por permbajtja ndryshon sipas rolit.
+     Nuk ben asnje thirrje ne rrjet — hapet edhe pa internet, qe eshte
+     pikerisht çasti kur nevojitet me shume. */
+  Ndihma.nis(profile.role);
   if (profile.offline) shfaqOffline();
   render();
   window.addEventListener('hashchange', render);
