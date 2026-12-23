@@ -17,16 +17,24 @@ ngjeshura; pas kyçjes së parë gjithçka vjen nga pajisja.
 | Faza | Statusi |
 | --- | --- |
 | 1 — Auditimi i katër Excel-ave | përfunduar |
-| 2 — Arkitektura, skema, migrimet | përfunduar, 21 migrime |
+| 2 — Arkitektura, skema, migrimet | përfunduar, 50 migrime |
 | 3 — Importimi dhe validimi | përfunduar në Supabase reale |
 | 4 — Kyçja dhe guacka | përfunduar |
 | 5 — Paneli i agjentit | përfunduar |
 | 6 — Panelet e menaxherit dhe distributorit | përfunduar |
 | 7 — Paneli i administratorit dhe raportet | përfunduar |
 | 8 — Cilësia e të dhënave dhe raportet e mbulimit | përfunduar |
+| 9 — Pa internet: radha e veprimeve | përfunduar |
+| 10 — Njoftimet: radha, orari, kambana, dërguesi | përfunduar; presin dy çelësa |
+| 11 — Problemet e terrenit me foto | përfunduar |
 
-Të dhënat në Supabase: **2.572 klientë**, 2.326 lokacione, 57 plane,
-26 terrene, 4 rajone, 2.857 rreshta importi.
+Të dhënat në Supabase: **2.572 klientë**, 2.326 me adresë nga Excel-i,
+57 plane, 26 terrene, 4 rajone, 2.857 rreshta importi.
+
+Koordinata GPS **nuk ka ende asnjë**, dhe kjo është me qëllim: ato nuk u
+importuan nga askund, por ruhen një nga një nga agjenti që qëndron te dera
+e pikës. Një koordinatë e hamendësuar është më e keqe se asnjëra — ajo e
+dërgon agjentin diku me bindje.
 
 ---
 
@@ -74,8 +82,16 @@ Fjalëkalimet i vendos administratori dhe **nuk ruhen askund në kod**.
 Çdo llogari e re hyn me `must_change_password = true`, pra në kyçjen e parë
 detyrohet të vendosë një fjalëkalim të vetin.
 
-Agjenti ose menaxheri pa rajon nuk sheh asnjë plan. Në panelin e
-administratorit këta shfaqen me shënimin **pa rajon — nuk sheh asgjë**.
+**Agjenti** pa rajon nuk sheh asnjë plan — 0 plane, 0 terrene. Në panelin e
+administratorit shfaqet me shënimin **pa rajon — nuk sheh asgjë**.
+
+**Menaxherja është ndryshe.** Ajo i sheh të 57 planet dhe të 26 terrenet
+edhe pa rajon: pamja e saj nuk varet nga rajoni. Ky dokument dikur pohonte
+të kundërtën, dhe po ashtu paneli — i thoshte administratores se një
+menaxhere nuk sheh asgjë, ndërsa ajo i shihte të gjitha. U mat në bazë dhe
+u ndreq. Provat `U1` dhe `U2` te `03_siguria.sql` e mbajnë rregullin: nëse
+dikush ia ngushton përsëri pamjen menaxheres, `U2` bie dhe thotë se
+paralajmërimi duhet rikthyer.
 
 ### 4. Publikimi në Vercel
 
@@ -96,7 +112,54 @@ lejon kyçjen — e verifikuar drejtpërdrejt: me të, pa u kyçur, çdo tabelë
 `scripts/build-config.js` e krijon `public/js/core/config.js` gjatë build-it.
 Ai skedar është në `.gitignore` dhe nuk hyn kurrë në git.
 
-### 5. Zhvillimi lokal
+### 5. Njoftimet në telefon
+
+Njoftimi ndërtohet në tri hapa, dhe secili punon edhe pa tjetrin:
+
+1. **Ora** (`pg_cron`, çdo 10 minuta) thërret `puna_e_orarit()`, e cila
+   lexon orën **lokale** dhe vendos vetë çfarë duhet bërë: plani i mëngjesit
+   në 07:30, përmbledhja në 19:00, kujtesat, mbyllja e vizitave të harruara.
+   Ora nuk ngulitet në cron me qëllim: `pg_cron` punon në UTC, dhe një orar
+   si "06:30 UTC" do të thoshte 07:30 dimrit por **08:30 verës** — njoftimi
+   do të zhvendosej në fundjavën e fundit të marsit pa e kuptuar askush.
+2. **Dërguesi** (`pg_cron`, çdo 5 minuta) thërret `nis_derguesin()`, e cila
+   e lexon çelësin nga **Vault** dhe thërret Edge Function-in `derguesi`.
+3. **Kambana** në kokë lexon të njëjtën tabelë. Pra një njoftim që nuk
+   mbërriti në telefon — leje e mohuar, telefon pa internet, sistem që e
+   hoqi — gjendet gjithsesi kur hapet aplikacioni.
+
+Duhen dy çelësa, dhe rrinë në **dy vende të ndryshme**:
+
+| Çelësi | Ku | Emri |
+| --- | --- | --- |
+| Çelësi privat i push-it | Edge Functions → Secrets | `VAPID_PRIVATE_KEY` |
+| Çelësi i dërguesit | Project Settings → Vault | `derguesi_sekret` |
+
+Asnjëri nuk rri në kod, në migrime apo në git. `nis_derguesin()` është i
+sigurt të rrijë i planifikuar edhe para se çelësi të vendoset: kthen një
+shënim dhe nuk hedh gabim. Për ta parë gjendjen:
+
+```sql
+select public.nis_derguesin();
+```
+
+`radha bosh` — s'ka çfarë të dërgojë. `çelësi nuk është vendosur ende` —
+Vault-i është bosh. `u thirr` — gjithçka punon.
+
+### 6. Fotot e problemeve
+
+Kova `problemet` është **private**, me kufi 2 MB dhe vetëm JPEG/PNG/WebP.
+Fotoja hapet vetëm me një lidhje të përkohshme të nënshkruar, që vdes pas
+një ore. Rruga e dosjes nis me id-në e klientit, pra lejet mbështeten te e
+njëjta gjë si gjithçka tjetër — cilat pika i sheh ky përdorues — në vend
+të një liste të dytë që do të duhej mbajtur në hap me të parën.
+
+Fotoja ngjishet **në telefon** para se të niset: 1280 piksel, cilësi 0.72,
+rreth 200 KB nga 3–5 MB. Pa këtë, një agjente me sinjal të dobët do të
+priste një minutë për çdo foto, dhe një mijë probleme me foto do ta
+mbushnin planin falas.
+
+### 7. Zhvillimi lokal
 
 ```bash
 cp public/js/core/config.example.js public/js/core/config.js   # mbushe
@@ -114,20 +177,36 @@ public/
   js/
     core/sb.js        klienti i Supabase-s, emri i përdoruesit -> email
     core/auth.js      kyçja, profili, dalja
-    core/ui.js        copëza ndërfaqeje dhe datat në shqip
+    core/ui.js        copëza ndërfaqeje, datat dhe njëjësi/shumësi në shqip
     core/pwa.js       regjistrimi i service worker-it
+    core/tema.js      tema e ndritshme/e errët, ndjek telefonin
+    core/radha.js     radha e veprimeve pa internet
+    core/njoftimet.js leja e njoftimeve dhe abonimi i pajisjes
+    core/kambana.js   kambana në kokë; lexon të njëjtën tabelë si push-i
+    core/problemet.js problemet e terrenit, ngjeshja e fotos në telefon
+    core/raportet.js  raportet, të përbashkëta mes admines dhe menaxheres
+    core/pdf.js       PDF i ndërtuar vetë, pa bibliotekë
     core/xlsx.js      shkrues .xlsx pa varësi
+    core/kalendar.js  zgjedhësi i datës në shqip
+    core/instalo.js   shtimi në ekranin kryesor
     login.js          faqja e kyçjes
     app.js            ruteri sipas rolit dhe ndërrimi i fjalëkalimit
     agjent.js         plani i ditës, check-in/out, rirenditja, pikat e reja
     menaxher.js       gjendja e ditës, kërkimi global
     distributor.js    porositë: merr, dorëzo, shëno pa dorëzim
     admin.js          pulsi në kohë reale, përdoruesit, raportet, cilësia
+  sw.js               service worker: guacka, push, njoftimet
 supabase/
-  migrations/         22 migrime, zbatohen me radhë
+  migrations/         50 migrime, zbatohen me radhë
   seed/klientet.sql   të dhënat nga katër Excel-at
-  tests/              shimi lokal dhe tri grupe testesh
-scripts/              importi nga Excel dhe build-config
+  tests/              shimi lokal dhe tetë grupe testesh
+  functions/derguesi  dërgon njoftimet në telefona (Deno, Edge Function)
+  functions/llogarite krijimi i llogarive nga paneli
+scripts/
+  test.sh             e gjithë suita me një komandë
+  importet.mjs        kontrollon se çdo import ekziston vërtet
+  import_excel.py     importi nga Excel
+  build-config.js     krijon config.js gjatë build-it
 docs/                 arkitektura dhe raporti i importit
 ```
 
@@ -146,15 +225,63 @@ docs/                 arkitektura dhe raporti i importit
 - Trigerat `guard_profile_privileges`, `guard_visit_actor` dhe
   `guard_order_fields` ndalojnë ngritjen e rolit, ndërrimin e autorit të
   vizitës dhe prekjen e shënimit të agjentit nga distributori.
+  `guard_visit_actor` e detyron `profile_id` të jetë gjithmonë ai i
+  thirrësit: askush nuk fut dot një vizitë në emër të tjetrit, as nga
+  konsola e bazës.
+- Një raport problemi nuk ndryshohet pas dorëzimit, as nga ai që e shkroi.
+  RLS-ja nuk i jep agjentit të drejtë përditësimi mbi problemet — një
+  raport që mund të ndryshohet pas dorëzimit nuk është raport.
+- Mbyllja e një problemi kërkon emër dhe shënim, dhe bëhet vetëm një herë.
+  Menaxheret i shohin problemet por nuk i mbyllin: mbyllja mbetet në
+  histori me emrin e administratores.
+- Çelësat e njoftimeve rrinë te Edge Function Secrets dhe te Vault, kurrë
+  në kod apo në git. `.gitignore` përjashton `*.vapid-privat.txt`.
+
+## Kufijtë e njohur
+
+Gjëra që punojnë sot, por që dikush duhet t'i dijë:
+
+- **Numrat javorë të agjentit** (`java_ime()`) e mbyllin filtrin brenda
+  funksionit, me `profile_id = auth.uid()`. Kjo nuk është tepri: politika
+  `visits_select` e lejon agjentin të shohë vizitat e **tjetrit** te pikat
+  e terrenit të vet, pra një raport i mbështetur te RLS-ja do t'i përzinte
+  numrat e tij me ata të një menaxhereje që punoi në të njëjtat pika.
+  Prova `Z1` e dokumenton: agjenti i sheh ato vizita, dhe numrat prapë
+  kthejnë vetëm të tijat.
+- **Kambana filtron gjithmonë sipas vetes.** Politika e lejon
+  administratoren të lexojë njoftimet e të gjithëve — e dobishme për
+  raporte, e gabuar për një kambanë. Pa `eq('profile_id', ...)` ajo do të
+  shihte çdo njoftim të çdo agjenti.
 
 ## Testet
 
+Të gjitha me një komandë. Suita i zbaton migrimet nga e para mbi një bazë
+lokale, pastaj çdo dosje testesh me radhë.
+
 ```bash
-psql "$DATABASE_URL" -f supabase/tests/00_shim_lokal.sql     # vetëm lokalisht
-psql "$DATABASE_URL" -f supabase/tests/01_rrjedha_e_vizites.sql
-psql "$DATABASE_URL" -f supabase/tests/02_rolet_dhe_rls.sql
-psql "$DATABASE_URL" -f supabase/tests/03_siguria.sql
+bash scripts/test.sh
 ```
+
+**111 prova**, të ndara sipas temës:
+
+| Dosja | Çfarë mbron |
+| --- | --- |
+| `01_rrjedha_e_vizites.sql` | check-in, check-out, mbyllja automatike |
+| `02_rolet_dhe_rls.sql` | rolet dhe pamja e secilit |
+| `03_siguria.sql` | lejet, komentet me gjurmë, rajoni dhe pamja |
+| `04_*`, `05_njoftimet.sql` | radha, rregullat e dërgimit, ora |
+| `06_skenaret.sql` | një ditë e plotë pune, të katër rolet |
+| `07_problemet.sql` | problemet, radha pa internet, raporti |
+| `08_java_ime.sql` | numrat javorë të agjentit |
+| `09_derguesi.sql` | dërguesi nuk hedh gabim kurrë |
+
+Suita kontrollon edhe **importet e moduleve**, me `scripts/importet.mjs`.
+Kjo nuk është kujdes i tepërt: një import i emërtuar që nuk ekziston nuk e
+kap as ESLint-i — `no-undef` sheh emra të papërcaktuar brenda një dosjeje,
+ndërsa një import i gabuar *përcakton* një emër, thjesht një emër që nuk
+mbërrin kurrë. Ndodhi vërtet: `raportet.js` kërkonte `iso` nga `ui.js`, ai
+nuk ekzistonte, importi binte dhe **paneli i administratores nuk hapej fare**.
+Asnjë provë SQL nuk e kapte dot, sepse asnjëra nuk hap faqe.
 
 `00_shim_lokal.sql` krijon rolet dhe `auth.uid()` që ekzistojnë vetëm në
 Supabase. Në Supabase reale nuk duhet zbatuar.
