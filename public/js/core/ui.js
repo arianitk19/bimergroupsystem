@@ -119,6 +119,13 @@ export function ora(d) { return dy(d.getHours()) + ':' + dy(d.getMinutes()); }
    njeres nuk e arrin kurre tjetren — dhe mbyllja e fletes eshte
    pikerisht vendi ku nje gabim e kthen dritaren ne kurth pa dalje.
    =================================================================== */
+/* Fletet mund te rrine njera mbi tjetren: fleta e problemit hapet mbi
+   fleten e pikes. Pa kete varg, çdo flete e hapur degjonte Escape-n ne
+   dokument dhe nje shtypje e vetme i mbyllte te gjitha — pra agjenti
+   humbiste edhe fleten poshte, qe nuk kishte ndermend ta mbyllte.
+   Tani Escape e mbyll vetem ate te siperm. */
+const vargu = [];
+
 export function fletë(html) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet';
@@ -129,14 +136,21 @@ export function fletë(html) {
      shkoi keq. Mbyllet duke rreshqitur poshte, siç u hap duke ardhur lart.
      Afati e heq nga faqja edhe nese animacioni nuk niset fare. */
   let mbyllet = false;
+  vargu.push(wrap);
   const close = () => {
     if (mbyllet) return;
     mbyllet = true;
+    const i = vargu.indexOf(wrap);
+    if (i >= 0) vargu.splice(i, 1);
     document.removeEventListener('keydown', esc);
     wrap.classList.add('sheet--mbyllet');
     setTimeout(() => wrap.remove(), 260);
   };
-  function esc(e) { if (e.key === 'Escape') close(); }
+  function esc(e) {
+    if (e.key !== 'Escape') return;
+    if (vargu[vargu.length - 1] !== wrap) return;   // vetem e siperma
+    close();
+  }
   wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
   document.addEventListener('keydown', esc);
   return wrap;

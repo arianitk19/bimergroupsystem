@@ -7,6 +7,7 @@ import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
          emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora, fletë, lidhjetEHartes, gabim} from './core/ui.js';
 import { provoOseVendos, sa as saNeRadhe, degjo as degjoRadhen, derdh } from './core/radha.js';
+import { fletaEProblemit, etiketaEKategorise } from './core/problemet.js';
 
 const PLANI_KEY = 'bimer.plani';
 
@@ -657,6 +658,13 @@ function sheetCheckOut(visitId, clientId) {
         </div>
       </div>
 
+      <div class="field">
+        <span class="field__label">A pati problem?</span>
+        <button type="button" class="act act--quiet" id="cProb"
+                style="width:100%">Shëno problem</button>
+        <span class="prob__foton" id="cProbN">Dyqan i mbyllur, pronari mungon, mall i prishur…</span>
+      </div>
+
       <div class="sheet__btns">
         <button class="btn btn--ghost2" data-x type="button">Anulo</button>
         <button class="btn" id="ruaj" type="button">Mbyll vizitën</button>
@@ -678,6 +686,22 @@ function sheetCheckOut(visitId, clientId) {
   const uN = wrap.querySelector('#uN'), uU = wrap.querySelector('#uU');
   uN.addEventListener('click', () => { urgjenca='normale'; uN.setAttribute('aria-pressed','true'); uU.setAttribute('aria-pressed','false'); });
   uU.addEventListener('click', () => { urgjenca='urgjente'; uU.setAttribute('aria-pressed','true'); uN.setAttribute('aria-pressed','false'); });
+
+  /* Problemi ruhet veçmas nga vizita, dhe menjehere. Kjo eshte me qellim:
+     nje dyqan i mbyllur eshte nje fakt qe administratorja duhet ta marre
+     edhe nese agjentja mendohet gjate mbi komentin, edhe nese e mbyll
+     fleten pa e perfunduar viziten. Lidhja me viziten ruhet gjithsesi. */
+  const bProb = wrap.querySelector('#cProb');
+  const nProb = wrap.querySelector('#cProbN');
+  bProb.addEventListener('click', async () => {
+    const res = await fletaEProblemit({ clientId, visitId, emri: r.name || '' });
+    if (!res) return;
+    bProb.textContent = 'Shëno një problem tjetër';
+    nProb.textContent = etiketaEKategorise(res.kategoria)
+      + (res.offline ? ' — ruajtur, niset kur të kthehet interneti.' : ' — u dërgua.')
+      + (res.pafoto ? ' Fotoja nuk u ngjit; problemi shkoi pa të.' : '');
+    nProb.classList.add('prob__foton--kryer');
+  });
 
   /* Pozicioni nis tani, kur hapet fleta — jo kur shtypet "Mbyll vizitën".
      Agjentja shkruan komentin ndersa GPS-i punon, keshtu ruajtja nuk pret
@@ -957,6 +981,11 @@ async function sheetDetaje(clientId) {
         : 'Shtype duke qëndruar te dera — pastaj hapet në hartë.'}</span>
     </div>
 
+    <div class="det__loc">
+      <button class="act" id="dProb" type="button">Shëno problem</button>
+      <span class="det__locn">Dyqan i mbyllur, pronari mungon, mall i prishur…</span>
+    </div>
+
     <div class="det__h">Katër vizitat e fundit</div>
     <div id="dVizitat"><div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i></div></div>
 
@@ -966,6 +995,19 @@ async function sheetDetaje(clientId) {
     <div class="sheet__btns">
       <button class="btn btn--ghost2" data-x type="button">Mbyll</button>
     </div>`);
+
+  const bProbD = wrap.querySelector('#dProb');
+  if (bProbD) {
+    bProbD.addEventListener('click', async () => {
+      const res = await fletaEProblemit({ clientId, emri: r.name || '' });
+      if (!res) return;
+      const sh = bProbD.nextElementSibling;
+      bProbD.textContent = 'Shëno një problem tjetër';
+      sh.textContent = etiketaEKategorise(res.kategoria)
+        + (res.offline ? ' — ruajtur, niset kur të kthehet interneti.' : ' — u dërgua.')
+        + (res.pafoto ? ' Fotoja nuk u ngjit; problemi shkoi pa të.' : '');
+    });
+  }
 
   /* Ruajtja e lokacionit. Ky mbajtes RRI KETU, jo te fletë(): atje nuk
      ekzistojne as clientId as rreshti, dhe fletë() perdoret edhe nga

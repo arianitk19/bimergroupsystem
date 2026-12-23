@@ -1,12 +1,14 @@
 /* =====================================================================
    Paneli i administratorit — mbikeqyrja e plote.
-   Gjashte pamje: Sot (dita ne kohe reale), Terreni (gjendja e secilit
+   Shtate pamje: Sot (dita ne kohe reale), Terreni (gjendja e secilit
    terren ne te gjitha rajonet), Porosite (te gjitha, me kompetencen e
-   kthimit ne pritje), Perdoruesit, Raportet dhe Cilesia.
+   kthimit ne pritje), Problemet e terrenit, Perdoruesit, Raportet dhe
+   Cilesia.
    "Sot" degjon ndryshimet e `visits` dhe `orders` permes Realtime, keshtu
    qe nuk ka nevoje per rifreskim me dore.
    ===================================================================== */
 import { sb } from './core/sb.js';
+import { etiketaEKategorise, lidhjaEFotos } from './core/problemet.js';
 import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
          emriIDites, ditaJavës, dataPaVit, ora, gabim} from './core/ui.js';
@@ -19,6 +21,7 @@ const PAMJET = [
   { id: 'pulsi',       etiketa: 'Sot' },
   { id: 'terreni',     etiketa: 'Terreni' },
   { id: 'porosite',    etiketa: 'Porositë' },
+  { id: 'problemet',   etiketa: 'Problemet' },
   { id: 'perdoruesit', etiketa: 'Përdoruesit' },
   { id: 'raportet',    etiketa: 'Raporte' },
   { id: 'cilesia',     etiketa: 'Cilësia' }
@@ -143,14 +146,19 @@ async function numrat() {
     else { el2.hidden = true; }
   };
 
-  const [porosi, llogari, cilesi] = await Promise.all([
+  const [porosi, llogari, cilesi, probleme] = await Promise.all([
     sb.rpc('distributor_orders', { p_status: 'ne_pritje' }),
     sb.rpc('account_plan_status'),
-    sb.rpc('data_quality')
+    sb.rpc('data_quality'),
+    /* head:true e kthen vetem numrin, pa rreshtat — numri rri mbi skede
+       edhe kur administratorja nuk e ka hapur fare listen. */
+    sb.from('problems').select('id', { count: 'exact', head: true })
+      .is('resolved_at', null)
   ]);
 
   if (!porosi.error)  vendos('porosite', (porosi.data || []).length);
   if (!llogari.error) vendos('perdoruesit', (llogari.data || []).filter(x => !x.ka_llogari).length);
+  if (!probleme.error) vendos('problemet', probleme.count || 0);
   if (!cilesi.error) {
     const q = (cilesi.data && cilesi.data[0]) || {};
     vendos('cilesia', (q.grupe_dublikate ?? q.dublikate ?? 0));
@@ -163,6 +171,7 @@ function hap() {
   if (pamja === 'pulsi')       return viewPulsi();
   if (pamja === 'terreni')     return viewTerreni();
   if (pamja === 'porosite')    return viewPorosite();
+  if (pamja === 'problemet')   return viewProblemet();
   if (pamja === 'perdoruesit') return viewPerdoruesit();
   if (pamja === 'cilesia')     return viewCilesia();
   return viewRaportet(el('#out'));
@@ -811,4 +820,151 @@ export async function renderAdmin(node, prof) {
   view = node; profile = prof; pamja = 'pulsi';
   skelet();
   await hap();
+}
+
+
+/* ===================================================== problemet e terrenit
+   Lista nis me te hapurat, sepse ato jane e vetmja arsye qe kjo skede
+   ekziston: nje problem i mbyllur eshte histori, nje i hapur eshte punë
+   qe pret. Te mbyllurat rrine nje prekje larg, jo te fshehura.
+
+   Fotoja nuk merret bashke me listen. Kova eshte private dhe çdo foto
+   kerkon nje lidhje te veçante te nenshkruar; marrja e tyre qe ne nisje
+   do te thoshte dhjetera thirrje per nje liste qe shpesh shihet e
+   shpejte. Merret kur administratorja e kerkon. */
+let probFiltri = 'hapura';
+
+async function viewProblemet() {
+  const out = el('#out'), al = el('#al');
+  const imja = ++seria;
+  hideAlert(al);
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
+
+  let q = sb.from('problems_view').select('*').order('created_at', { ascending: false });
+  if (probFiltri === 'hapura') q = q.is('resolved_at', null);
+  const { data, error } = await q.limit(200);
+  if (imja !== seria) return;
+  if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+
+  const rr = data || [];
+  out.innerHTML = `
+    <div class="seg seg--raport" role="tablist" aria-label="Cilat probleme">
+      <button type="button" data-f="hapura"
+        aria-pressed="${probFiltri === 'hapura'}">Të hapura</button>
+      <button type="button" data-f="gjitha"
+        aria-pressed="${probFiltri === 'gjitha'}">Të gjitha</button>
+    </div>
+    ${rr.length === 0
+      ? `<p class="udhezim" style="margin-top:18px">${probFiltri === 'hapura'
+          ? 'Asnjë problem i hapur. Agjentët nuk kanë shënuar asgjë që pret.'
+          : 'Asnjë problem i shënuar deri tani.'}</p>`
+      : `<ul class="prbl" style="margin-top:16px">${rr.map(p => rreshtiIProblemit(p)).join('')}</ul>`}`;
+
+  out.querySelectorAll('.seg--raport button').forEach(b =>
+    b.addEventListener('click', () => {
+      if (probFiltri === b.dataset.f) return;
+      probFiltri = b.dataset.f;
+      viewProblemet();
+    }));
+
+  out.querySelectorAll('[data-foto]').forEach(b =>
+    b.addEventListener('click', () => rihapFoton(b, al)));
+
+  out.querySelectorAll('[data-mbyll]').forEach(b =>
+    b.addEventListener('click', () => hapMbylljen(b, al)));
+}
+
+function rreshtiIProblemit(p) {
+  const hapur = !p.resolved_at;
+  const d = new Date(p.created_at);
+  return `<li class="prbl__it${hapur ? ' prbl__it--hapur' : ''}">
+    <div class="prbl__krye">
+      <span class="prbl__emri">${escapeHtml(p.client_name || '(pa emër)')}</span>
+      ${p.territory_name
+        ? `<span class="prbl__terr">${escapeHtml(p.territory_name)}</span>` : ''}
+    </div>
+    <div class="prbl__ars">${escapeHtml(etiketaEKategorise(p.category))}</div>
+    ${p.note ? `<div class="prbl__txt">${escapeHtml(p.note)}</div>` : ''}
+    <div class="prbl__meta">${escapeHtml(p.agent_name || 'Agjenti')} ·
+      ${escapeHtml(dataPaVit(d))}, ${escapeHtml(ora(d))}${
+      p.client_address ? ' · ' + escapeHtml(p.client_address) : ''}</div>
+    ${(p.photo_path || hapur)
+      ? `<div class="prbl__vep">${p.photo_path
+          ? `<button type="button" class="act act--quiet"
+               data-foto="${escapeHtml(p.photo_path)}">Shiko foton</button>` : ''}${hapur
+          ? `<button type="button" class="act" data-mbyll="${p.id}"
+               data-foto2="${escapeHtml(p.photo_path || '')}">Mbylle</button>` : ''}</div>`
+      : ''}
+    ${hapur ? '' : `<div class="prbl__zgj">${escapeHtml(p.resolution_note || '')}
+           <div class="prbl__meta" style="margin-top:4px">Mbyllur nga ${
+             escapeHtml(p.resolver_name || '—')}, ${
+             escapeHtml(dataPaVit(new Date(p.resolved_at)))}</div></div>`}
+  </li>`;
+}
+
+/* Mbyllja kerkon nje shenim, dhe shenimi shkruhet aty ku rri problemi —
+   jo ne nje flete qe e mbulon. Administratorja duhet ta kete perpara
+   syve çfare po mbyll ndersa shkruan se çfare u be. */
+function hapMbylljen(btn, al) {
+  const kutia = btn.closest('.prbl__it');
+  const vendi = btn.closest('.prbl__vep');
+  const id = btn.dataset.mbyll;
+  const foto = btn.dataset.foto2 || '';
+
+  vendi.innerHTML = `
+    <div class="field" style="width:100%;margin:0">
+      <label class="field__label" for="mb-${id}">Çfarë u bë?</label>
+      <textarea id="mb-${id}" placeholder="p.sh. Folëm me pronarin, rihapet të hënën."></textarea>
+    </div>
+    <button type="button" class="act act--quiet" data-anulo>Lëre hapur</button>
+    <button type="button" class="act" data-ruaj>Mbylle problemin</button>`;
+
+  const txt = vendi.querySelector('textarea');
+  txt.focus();
+
+  /* "Lëre hapur" e kthen rreshtin si ishte, butonin e fotos brenda. Pa
+     kete, nje administratore qe nis mbylljen dhe heq dore humbet lidhjen
+     me foton derisa ta rifreskoje gjithe listen. */
+  vendi.querySelector('[data-anulo]').addEventListener('click', () => {
+    vendi.innerHTML =
+      (foto ? `<button type="button" class="act act--quiet"
+                 data-foto="${escapeHtml(foto)}">Shiko foton</button>` : '') +
+      `<button type="button" class="act" data-mbyll="${id}"
+         data-foto2="${escapeHtml(foto)}">Mbylle</button>`;
+    vendi.querySelector('[data-mbyll]').addEventListener('click', (e) =>
+      hapMbylljen(e.currentTarget, al));
+    const bf = vendi.querySelector('[data-foto]');
+    if (bf) bf.addEventListener('click', () => rihapFoton(bf, al));
+  });
+
+  const ruaj = vendi.querySelector('[data-ruaj]');
+  ruaj.addEventListener('click', async () => {
+    const shenim = txt.value.trim();
+    if (!shenim) { txt.focus(); return showAlert(al, 'Shkruaj çfarë u bë para se ta mbyllësh.'); }
+    hideAlert(al);
+    setBusy(ruaj, true, 'Po mbyll…');
+    const { error } = await sb.rpc('mbyll_problemin', { p_id: id, p_shenim: shenim });
+    if (error) { setBusy(ruaj, false, 'Mbylle problemin'); return showAlert(al, gabim(error)); }
+    /* Mbyllja nuk e prek piken: nje klient qe "nuk pranon" sot mund te
+       pranoje muajin tjeter, dhe ate vendim e merr administratorja
+       veçmas, jo nje buton qe mbyll nje raport. */
+    kutia.classList.add('prbl__it--ikën');
+    setTimeout(() => { numrat(); viewProblemet(); }, 260);
+  });
+}
+
+
+/* Fotoja merret vetem kur kerkohet: kova eshte private dhe çdo foto
+   kerkon nje lidhje te veçante te nenshkruar. */
+async function rihapFoton(b, al) {
+  if (b.closest('.prbl__it').querySelector('.prbl__foto')) return;
+  setBusy(b, true, 'Po hapet…');
+  const url = await lidhjaEFotos(b.dataset.foto);
+  setBusy(b, false, 'Shiko foton');
+  if (!url) return showAlert(al, 'Fotoja nuk u hap. Provo sërish.');
+  const img = document.createElement('img');
+  img.className = 'prbl__foto';
+  img.alt = 'Fotoja e problemit';
+  img.src = url;
+  b.replaceWith(img);
 }

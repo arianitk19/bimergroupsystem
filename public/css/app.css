@@ -1411,3 +1411,85 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 .seg--raport button[aria-pressed="true"]{
   background:var(--sky-ink);border-color:var(--sky-ink);color:var(--sky-on)
 }
+
+/* ===================================================================
+   Problemet ne terren
+   ------------------------------------------------------------------
+   Zgjedhja e arsyes eshte rreshta te plote, jo nje liste rreshqitese.
+   Nje <select> ne telefon hap rrotullimin e sistemit: tre prekje per
+   te thene "dyqani ishte i mbyllur", dhe arsyet nuk duken derisa ta
+   hapesh. Keshtu duken te gjitha njeherësh dhe zgjidhen me nje prekje
+   te vetme — gjeresia e plote eshte edhe cak me i leht per nje gisht
+   ne nje rruge.
+   =================================================================== */
+.prob__lista{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.prob__zgj{
+  display:flex;align-items:center;gap:12px;width:100%;
+  min-height:var(--tap);padding:10px 14px;text-align:left;
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--paper);color:var(--ink);font:inherit;font-size:15px;
+  cursor:pointer;transition:border-color .14s,background .14s;
+}
+.prob__zgj:hover{border-color:var(--ink-mute);background:var(--mist)}
+.prob__zgjt{flex:1}
+/* Shenja e zgjedhjes mbetet e dukshme edhe pa ngjyre: rrethi mbushet
+   dhe kufiri trashet, keshtu ajo lexohet edhe ne diell te forte, ku
+   ngjyrat e zbehta zhduken nga ekrani i telefonit. */
+.prob__zgjc{
+  flex:none;width:20px;height:20px;border-radius:50%;
+  border:2px solid var(--line);transition:border-color .14s,box-shadow .14s;
+}
+.prob__zgj[aria-checked="true"]{
+  border-color:var(--sky-ink);background:var(--sky-wash);font-weight:600;
+}
+.prob__zgj[aria-checked="true"] .prob__zgjc{
+  border-color:var(--sky-ink);box-shadow:inset 0 0 0 4px var(--sky-ink);
+}
+
+.prob__foto{margin-top:4px}
+.prob__foton{display:block;margin-top:8px;font-size:13px;color:var(--ink-mute)}
+#pParje{margin-top:12px}
+#pParje img{
+  display:block;width:100%;max-height:220px;object-fit:cover;
+  border-radius:var(--r);border:1px solid var(--line);
+}
+
+/* --------------------------------------------- lista e administratores */
+.prbl{list-style:none;display:flex;flex-direction:column;gap:10px}
+.prbl__it{
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--paper);padding:14px 16px;
+}
+/* Nje problem i hapur mban nje vije ne anë. Kjo e dallon nga nje i
+   mbyllur pa i numeruar me sy, dhe pa shtuar asnje ikone a ngjyre
+   sfondi qe do ta kthente listen ne nje mur te kuq. */
+.prbl__it--hapur{border-left:3px solid var(--stopped)}
+.prbl__krye{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.prbl__emri{font-weight:600;font-size:15px}
+.prbl__terr{font-size:12px;color:var(--ink-mute)}
+.prbl__ars{margin-top:6px;font-size:14px;color:var(--ink-soft)}
+.prbl__txt{margin-top:6px;font-size:14px;color:var(--ink);white-space:pre-wrap}
+.prbl__meta{margin-top:8px;font-size:12px;color:var(--ink-mute)}
+.prbl__zgj{
+  margin-top:8px;font-size:13px;color:var(--ok-fg);
+  background:var(--ok-bg);border:1px solid var(--ok-line);
+  border-radius:8px;padding:8px 10px;white-space:pre-wrap;
+}
+.prbl__vep{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.prbl__foto{
+  display:block;margin-top:10px;width:100%;max-height:260px;
+  object-fit:cover;border-radius:var(--r);border:1px solid var(--line);
+}
+
+/* Problemi i mbyllur nuk zhduket menjehere: tretet per nje çast, qe syri
+   ta ndjeke se cili rresht iku. Nje liste qe ndryshon pa paralajmerim e
+   le administratoren duke u pyetur nese shtypi rreshtin e duhur. */
+.prbl__it--ikën{opacity:.35;transform:translateY(-4px);
+  transition:opacity .22s ease,transform .22s ease}
+@media (prefers-reduced-motion:reduce){
+  .prbl__it--ikën{transition:none}
+}
+/* Pasi problemi niset, shenimi poshte butonit e thote vete — pa ikone
+   dhe pa ngjyre te forte, sepse nje problem i shenuar nuk eshte lajm i
+   mire qe duhet festuar. */
+.prob__foton--kryer{color:var(--ok-fg);font-weight:500}

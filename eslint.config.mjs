@@ -15,6 +15,7 @@ export default [
         clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly", Notification: "readonly",
         Blob: "readonly",
         URL: "readonly", Response: "readonly", Event: "readonly",
+        createImageBitmap: "readonly", MutationObserver: "readonly",
         CustomEvent: "readonly", FormData: "readonly", Intl: "readonly",
         DecompressionStream: "readonly", TextEncoder: "readonly",
         requestAnimationFrame: "readonly", history: "readonly",
