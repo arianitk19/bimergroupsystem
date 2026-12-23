@@ -137,7 +137,17 @@ Duhen dy çelësa, dhe rrinë në **dy vende të ndryshme**:
 
 Asnjëri nuk rri në kod, në migrime apo në git. `nis_derguesin()` është i
 sigurt të rrijë i planifikuar edhe para se çelësi të vendoset: kthen një
-shënim dhe nuk hedh gabim. Për ta parë gjendjen:
+shënim dhe nuk hedh gabim.
+
+**Një kurth që duhet ditur.** Edge Function-i `derguesi` ka një mbrojtje
+të dytën e vetën, që aktivizohet vetëm nëse vendoset sekreti
+`DERGUESI_SEKRET`. Nëse e vendos, ai **duhet të jetë i njëjti varg** si
+`derguesi_sekret` në Vault. Ndryshe çdo thirrje kthen 401, asnjë njoftim
+nuk niset, dhe asgjë nuk e thotë: ora vazhdon të punojë, radha vazhdon të
+mbushet, dhe telefonat rrinë të heshtur. Më e thjeshta është ta lësh fare
+të pavendosur — "Verify JWT" i Supabase-s e mbron tashmë.
+
+Për ta parë gjendjen:
 
 ```sql
 select public.nis_derguesin();
