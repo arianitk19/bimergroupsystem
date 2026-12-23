@@ -257,3 +257,61 @@ begin
 end $pl$;
 
 rollback;
+-- ======================================== ora qe i nis punet, e provuar
+-- Deget e mengjesit dhe te mbremjes varen nga ora lokale. Pa nje menyre
+-- per t'ia thene funksionit se "sa eshte ora", ato do te provoheshin
+-- vetem duke pritur — pra kurre ketu, dhe do te mesoheshin ne prodhim.
+begin;
+do $ora$
+declare
+  r jsonb; n int;
+  sot date := (now() at time zone 'Europe/Belgrade')::date;
+  ora_730 timestamptz := (sot + time '07:35') at time zone 'Europe/Belgrade';
+  ora_1900 timestamptz := (sot + time '19:05') at time zone 'Europe/Belgrade';
+  ora_1200 timestamptz := (sot + time '12:00') at time zone 'Europe/Belgrade';
+begin
+  delete from public.notifications;
+
+  -- W1: ne mesdite nuk shkruhet asnje njoftim mengjesi a mbremjeje
+  r := public.puna_e_orarit(ora_1200);
+  if (r->>'mengjes')::int <> 0 or (r->>'mbremje')::int <> 0 then
+    raise exception 'W1 DESHTOI: ne mesdite u shkruan %', r;
+  end if;
+  raise notice 'W1 ok: ne mesdite nuk niset as mengjesi as mbremja';
+
+  -- W2: ne 07:35 niset mengjesi
+  r := public.puna_e_orarit(ora_730);
+  if (r->>'mengjes')::int < 1 then
+    raise exception 'W2 DESHTOI: ne 07:35 nuk u nis mengjesi (%)', r;
+  end if;
+  raise notice 'W2 ok: ne 07:35 niset plani i mengjesit';
+
+  -- W3: thirrja e dyte ne te njejten dite nuk e perserit
+  r := public.puna_e_orarit(ora_730);
+  if (r->>'mengjes')::int <> 0 then
+    raise exception 'W3 DESHTOI: mengjesi u perserit (%)', r;
+  end if;
+  raise notice 'W3 ok: mengjesi nuk perseritet brenda dites';
+
+  -- W4: ne 19:05 niset mbremja, pavaresisht se mengjesi ka ikur
+  r := public.puna_e_orarit(ora_1900);
+  if (r->>'mbremje')::int < 1 then
+    raise exception 'W4 DESHTOI: ne 19:05 nuk u nis mbremja (%)', r;
+  end if;
+  raise notice 'W4 ok: ne 19:05 niset permbledhja e mbremjes';
+
+  -- W5: as mbremja nuk perseritet
+  r := public.puna_e_orarit(ora_1900);
+  if (r->>'mbremje')::int <> 0 then
+    raise exception 'W5 DESHTOI: mbremja u perserit (%)', r;
+  end if;
+  raise notice 'W5 ok: mbremja nuk perseritet brenda dites';
+
+  -- W6: ora lokale raportohet sakte, jo UTC
+  r := public.puna_e_orarit(ora_730);
+  if r->>'ora_lokale' <> '7:35' then
+    raise exception 'W6 DESHTOI: ora u raportua "%", prisja 7:35', r->>'ora_lokale';
+  end if;
+  raise notice 'W6 ok: ora raportohet lokale, jo UTC';
+end $ora$;
+rollback;
