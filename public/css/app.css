@@ -878,17 +878,37 @@ a{color:var(--sky-ink)}
 /* Kategorite nuk e shtyjne kurre faqen anash: rreshqasin brenda vetes.
    Perndryshe gjashte etiketa e bejne gjithe faqen te levizshme djathtas,
    dhe atehere edhe shiriti i ngjitur levizte bashke me te. */
-.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+/* max-width:100% ishte ketu per te njejten arsye si te .bar, dhe ka te
+   njejten e mete: 100% matet kundrejt 335px, ndersa strisha shkon buze me
+   buze dhe i duhen 375. E kufizuar, ajo linte nje brez bosh ne te djathte.
+   Faqen e mban pa levizur overflow-x:auto, jo kjo. */
+.tabs{max-width:none;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 /* Nje zbehje ne buzen e djathte kur ka edhe skeda te tjera. Pa te, skeda e
    fundit pritet ne mes te fjales ("ërdoruesit") dhe lexohet si gabim, jo si
    ftese per te rreshqitur. scroll-padding ben qe nje skede e zgjedhur te
    hyje e plote ne pamje, jo gjysma. */
+/* Strisha shkon buze me buze dhe e mban mbushjen brenda vetes.
+   -------------------------------------------------------------------
+   Pa kete, zbehja binte mbi vete skeden e pare dhe e zbehte "Sot" edhe kur
+   s'kishte asgje per te fshehur. Keshtu te dy zbehjet bien mbi hapesire
+   bosh kur strisha rri ne fillim, dhe mbi skeden e prere kur ka rreshqitur.
+
+   Nje zbehje ne te dyja anet, jo vetem djathtas: ne fund te strishes skeda
+   e majte pritet gjithmone ne mes — aty rreshqitja s'ka ku te shtyje me, pra
+   geometria nuk zgjidhet dot me kapje. E vetmja gje qe ndihmon eshte ta
+   beje prerjen te duket e qellimshme. */
 .tabs{
+  margin-inline:calc(var(--pad) * -1);
+  padding-inline:var(--pad);
   scroll-padding-inline:var(--pad);
-  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
-          mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 var(--pad),
+                     #000 calc(100% - var(--pad)),transparent);
+          mask-image:linear-gradient(to right,transparent,#000 var(--pad),
+                     #000 calc(100% - var(--pad)),transparent);
+  scroll-snap-type:x proximity;
 }
+.tabs > button{scroll-snap-align:start}
 /* .bar{max-width:100%} rrinte ketu dhe e thyente shiritin ngjites.
    -------------------------------------------------------------------
    Ishte shtuar qe skedat te mos e shtynin faqen anash — por ate e ndalon
