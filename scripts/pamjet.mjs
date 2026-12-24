@@ -79,6 +79,39 @@ const PAMJET = [
       <div class="panel-note">Përmbajtje nën shiritin ngjitës.</div>
     </div></main>
   </div>` },
+
+/* Karta e porosise. Ekrani kryesor i distributorit, dhe i vetmi qe nuk eshte
+   pare kurre ne telefon me te dhena: ne prodhim nuk ka asnje porosi ende.
+   Prandaj vizatohet ketu me nje emer te gjate, nje porosi me shume rreshta,
+   nje adrese te gjate dhe te tre butonat — rastet qe thyejne nje karte. */
+{ emri: 'Karta e porosisë — rasti më i rëndë', markup: `
+  <div class="app"><main class="page"><div class="page__inner">
+    <ul class="lst">
+      <li class="ord ord--urgjente">
+        <div class="ord__top">
+          <span class="ord__name">Ndërmarrja Tregtare Bashkimi</span>
+          <span class="flamur">urgjente</span>
+        </div>
+        <div class="ord__porosi">10 arka Serenata Triplo, 4 arka ujë 1.5L, 2 arka lëng portokalli</div>
+        <div class="ord__vend">
+          <span class="ord__adr">Rr. Lidhja e Prizrenit, afër shkollës fillore</span>
+          <a class="ord__harte" href="#">Google Maps</a>
+          <a class="ord__harte" href="#">Apple Maps</a>
+        </div>
+        <div class="ord__arsye">Dyqani ishte i mbyllur kur shkova</div>
+        <div class="ord__meta">Prishtina · Qendra I · 24 dhjetor, 14:20</div>
+        <div class="ord__act">
+          <button class="act act--quiet">Nuk u dorëzua</button>
+          <button class="act act--ok">Dorëzova</button>
+        </div>
+      </li>
+      <li class="ord">
+        <div class="ord__top"><span class="ord__name">Pr 01</span></div>
+        <div class="ord__meta">Prishtina · 24 dhjetor, 09:05</div>
+        <div class="ord__act"><button class="act">Merr</button></div>
+      </li>
+    </ul>
+  </div></main></div>` },
 ];
 
 const faqja = (p) => `<!DOCTYPE html><html lang="sq"><head><meta charset="utf-8">
