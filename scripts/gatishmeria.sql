@@ -20,8 +20,11 @@ llogarite as (
   select
     '01. Llogarite' as fusha,
     count(*)::text || ' llogari gjithsej' as gjetja,
-    case when count(*) >= 4 then 'OK' else 'KUJDES' end as gjendja,
-    'Duhet nje llogari per secilin qe punon te henen.' as shenim
+    -- Pragu ishte 4 dhe thoshte OK me 5 llogari, ndersa duhen 11: kater
+    -- agjente, dy menaxhere, kater distributore dhe administratorja. Nje
+    -- prag qe shpall sukses para kohe eshte me keq se asnje prag.
+    case when count(*) >= 11 then 'OK' else 'KUJDES' end as gjendja,
+    'Duhen 11: 4 agjente, 2 menaxhere, 4 distributore, 1 administratore.' as shenim
   from public.profiles where is_active
 ),
 
