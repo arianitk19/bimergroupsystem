@@ -45,6 +45,16 @@
 
 *,*::before,*::after{box-sizing:border-box}
 
+/* Atributi `hidden` fiton gjithmone.
+   -------------------------------------------------------------------
+   Shfletuesi e jep [hidden]{display:none} me specifikim zero, pra çdo
+   klase qe cakton `display` e mbivendos pa zhurme. Keshtu shenja e kuqe
+   e kambanes (.top__kmbn, display:grid) rrinte e ndezur edhe me zero
+   njoftime: JavaScript-i e vendoste hidden, CSS-i e shperfillte.
+   Ne kete skedar ishin arnuar tashme dy raste nje nga nje (.alert, .hapur);
+   kjo rregull e mbyll gjithe klasen e gabimit, per çdo element. */
+[hidden]{display:none !important}
+
 /* Listat e aplikacionit. Pa kete, shfletuesi u jep 40px hapesire majtas
    dhe ~16px lart e poshte: ne nje telefon 375px ajo hapesire eshte mbi
    10% e gjeresise se lexueshme, dhe lista e dites se agjentit eshte
