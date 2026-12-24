@@ -97,6 +97,10 @@ done
 echo "─────────────────────────────────────────────────────────────"
 if command -v node >/dev/null 2>&1; then
   node scripts/importet.mjs || gab=1
+
+echo "── 5. Pamjet ne telefon ─────────────────────────────────────"
+# Vizatimi dhe dalja jashte ekranit: dy gjera qe makina i kap me mire se syri.
+node scripts/pamjet.mjs || gab=1
 else
   echo "node mungon — importet nuk u kontrolluan"
 fi
