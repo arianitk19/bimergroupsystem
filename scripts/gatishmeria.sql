@@ -74,7 +74,7 @@ planet_boshe as (
 pikat as (
   select
     '05. Pikat' as fusha,
-    count(*)::text || ' pika, ' ||
+    count(*) filter (where c.deleted_at is null)::text || ' pika, ' ||
     count(*) filter (where exists (select 1 from public.client_locations l
                                    where l.client_id = c.id))::text || ' me adrese' as gjetja,
     case when count(*) > 0 then 'OK' else 'NDAL' end as gjendja,
@@ -94,7 +94,14 @@ jashte_planit as (
     case when count(*) = 0 then 'OK' else 'KUJDES' end as gjendja,
     'Ekzistojne, por nuk i sheh askush. Vendosi ne nje plan ose fshiji.' as shenim
   from public.clients c
-  where not exists (select 1 from public.route_plan_clients rc where rc.client_id = c.id)
+  where c.deleted_at is null
+    -- `removed_at` eshte arsyeja qe ky kontroll dikur genjente: nje pike e
+    -- hequr nga plani e ka rreshtin ende aty, pra "ekziston ne nje plan" —
+    -- por askush nuk e sheh. Paneli i menaxheres e perjashton, dhe kishte
+    -- te drejte; kontrolli im jo. Gjetur duke krahasuar numrin e panelit
+    -- (2570) me ate te bazes (2572).
+    and not exists (select 1 from public.route_plan_clients rc
+                     where rc.client_id = c.id and rc.removed_at is null)
 ),
 
 -- 7. Ora e punes ------------------------------------------------------
