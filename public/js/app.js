@@ -76,20 +76,53 @@ function viewPasswordChange() {
       <h2>Vendos një fjalëkalim të ri</h2>
       <p>Fjalëkalimi i parë është i përkohshëm. Vendos një që e di vetëm ti para se të vazhdosh.</p>
       <div class="alert" id="pwAlert" role="alert" hidden></div>
-      <div class="field">
+      <div class="field field--pw">
         <label class="field__label" for="pw1">Fjalëkalimi i ri</label>
-        <div class="field__box"><input id="pw1" type="password" autocomplete="new-password"></div>
+        <div class="field__box">
+          <input id="pw1" type="password" autocomplete="new-password">
+          <button type="button" class="field__peek" data-peek
+            aria-label="Shfaq fjalëkalimin" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
         <div class="meter" id="meter"><span></span><span></span><span></span><span></span></div>
         <p class="field__hint" id="hint">Të paktën 8 shkronja ose numra.</p>
       </div>
-      <div class="field">
+      <div class="field field--pw">
         <label class="field__label" for="pw2">Përsërite</label>
-        <div class="field__box"><input id="pw2" type="password" autocomplete="new-password"></div>
+        <div class="field__box">
+          <input id="pw2" type="password" autocomplete="new-password">
+          <button type="button" class="field__peek" data-peek
+            aria-label="Shfaq fjalëkalimin" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <button class="btn" id="pwSave" type="button">Ruaj dhe vazhdo</button>
     </section>`;
 
   const pw1 = el('#pw1'), pw2 = el('#pw2'), save = el('#pwSave'), box = el('#pwAlert');
+
+  /* Syri mungonte ketu, ndersa kyçja e ka. Pikerisht ne kete ekran punetori
+     shpik nje fjalekalim dhe duhet ta rishkruaje dy here, me gishta, ne
+     telefon, pa e pare kurre — dhe nje gabim shkrimi e kthen pas pa i thene
+     ku gaboi. Sjellja eshte e njejta me ate te kyçjes, deri te teksti. */
+  view.querySelectorAll('[data-peek]').forEach(b => {
+    const inp = b.previousElementSibling;
+    b.addEventListener('click', () => {
+      const duket = inp.type === 'text';
+      inp.type = duket ? 'password' : 'text';
+      b.setAttribute('aria-pressed', String(!duket));
+      b.setAttribute('aria-label', duket ? 'Shfaq fjalëkalimin' : 'Fshih fjalëkalimin');
+      inp.focus();
+    });
+  });
   const meter = el('#meter').children, hint = el('#hint');
 
   pw1.addEventListener('input', () => {

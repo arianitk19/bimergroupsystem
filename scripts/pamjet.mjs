@@ -112,6 +112,50 @@ const PAMJET = [
       </li>
     </ul>
   </div></main></div>` },
+
+/* Dy ekranet e para qe prek çdo punetor, dhe te vetmit qe askush nuk mund
+   t'i shmange: ruteri e detyron fjalekalimin para çdo paneli, dhe pelqimin
+   pas tij. Nese njeri prej tyre nuk hyn ne nje ekran telefoni, dita e pare
+   ndalet aty per te gjithe — prandaj maten ketu. */
+{ emri: 'Fjalëkalimi i parë', markup: `
+  <div class="app"><main class="page"><div class="page__inner">
+    <section class="pw">
+      <h2>Vendos një fjalëkalim të ri</h2>
+      <p>Fjalëkalimi i parë është i përkohshëm. Vendos një që e di vetëm ti para se të vazhdosh.</p>
+      <div class="field field--pw">
+        <label class="field__label" for="pw1">Fjalëkalimi i ri</label>
+        <div class="field__box"><input id="pw1" type="password">
+          <button type="button" class="field__peek" aria-label="Shfaq fjalëkalimin"></button></div>
+        <div class="meter"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+        <p class="field__hint">Të paktën 8 shkronja ose numra.</p>
+      </div>
+      <div class="field field--pw">
+        <label class="field__label" for="pw2">Përsërite</label>
+        <div class="field__box"><input id="pw2" type="password">
+          <button type="button" class="field__peek" aria-label="Shfaq fjalëkalimin"></button></div>
+      </div>
+      <button class="btn" type="button">Ruaj dhe vazhdo</button>
+    </section>
+  </div></main></div>` },
+
+{ emri: 'Pëlqimi i lokacionit', markup: `
+  <div class="app"><main class="page"><div class="page__inner">
+    <div class="panel-note pelq">
+      <h2>Si e përdor sistemi vendndodhjen tuaj</h2>
+      <p>Sistemi e ruan vendndodhjen tuaj vetëm kur ju prekni diçka vetë:</p>
+      <ul class="pelq__lst">
+        <li>kur bëni <b>check-in</b> te një pikë</li>
+        <li>kur bëni <b>check-out</b></li>
+        <li>kur <b>shtoni një pikë të re</b></li>
+        <li>kur <b>ruani me dorë</b> lokacionin e një pike</li>
+      </ul>
+      <p>Kjo shërben për dy gjëra: të vërtetojë se vizita u bë te vendi i duhur,
+         dhe ta mbushë vetë lokacionin e pikës.</p>
+      <h3 class="pelq__h">Çfarë nuk bën sistemi</h3>
+      <p>Nuk ju ndjek gjatë ditës. Nuk e ruan rrugën tuaj mes dy pikave.</p>
+      <button class="btn" type="button">Pranoj dhe vazhdoj</button>
+    </div>
+  </div></main></div>` },
 ];
 
 const faqja = (p) => `<!DOCTYPE html><html lang="sq"><head><meta charset="utf-8">
