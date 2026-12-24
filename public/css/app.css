@@ -880,7 +880,22 @@ a{color:var(--sky-ink)}
    dhe atehere edhe shiriti i ngjitur levizte bashke me te. */
 .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.bar{max-width:100%}
+/* Nje zbehje ne buzen e djathte kur ka edhe skeda te tjera. Pa te, skeda e
+   fundit pritet ne mes te fjales ("ërdoruesit") dhe lexohet si gabim, jo si
+   ftese per te rreshqitur. scroll-padding ben qe nje skede e zgjedhur te
+   hyje e plote ne pamje, jo gjysma. */
+.tabs{
+  scroll-padding-inline:var(--pad);
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+          mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+}
+/* .bar{max-width:100%} rrinte ketu dhe e thyente shiritin ngjites.
+   -------------------------------------------------------------------
+   Ishte shtuar qe skedat te mos e shtynin faqen anash — por ate e ndalon
+   vete .tabs me overflow-x:auto. Nderkohe 100% matet kundrejt 335px, kurse
+   shiriti ka nevoje per 375: me margjinat negative shkon buze me buze.
+   I kufizuar ne 335, ai nuk e mbulonte dot anen e djathte, dhe permbajtja
+   qe rreshqiste dukej pran tij. Matur: 0→335 ne nje ekran 375. */
 
 /* Shenja e dites se sotme ne listen e planeve. */
 .plans__sot{
@@ -1769,3 +1784,31 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
 .seg--ndh{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 16px}
 .seg--ndh button{font-size:13px;min-height:38px}
 @media (min-width:560px){.seg--ndh{grid-template-columns:repeat(4,1fr)}}
+
+/* ===================================================================
+   Koka ne telefon: emri ze rreshtin e vet
+   ------------------------------------------------------------------
+   Ne 375px buxheti nuk mbyllet: logoja 110px, kater butona 154px dhe
+   hapesirat 88px i lene emrit 23px — ndersa "Nerxhivane Kasumi" kerkon
+   139. Prandaj dilte "N..." dhe roli i prere.
+
+   Zgjidhja nuk eshte te ngushtohen butonat: nje objektiv prekjeje nen
+   40px e ben me te veshtire klikimin, pikerisht ankesen qe duam te
+   zgjidhim. As te hiqet logoja. Emri kalon ne rreshtin e vet, ku ka
+   gjithe gjeresine.
+   =================================================================== */
+@media (max-width:480px){
+  .top{flex-wrap:wrap;row-gap:2px;padding-bottom:9px}
+  .top__logo{margin-right:auto}          /* shtyn butonat ne te djathte */
+  .top__who{
+    order:10;flex:1 0 100%;              /* rreshti i dyte, i tere */
+    margin-left:0;text-align:left;
+    /* Emri dhe roli ne nje rresht te vetem: te ndare, koka shkonte 96px
+       dhe hante hapesire ne çdo ekran. Keshtu rri 78px. */
+    display:flex;align-items:baseline;gap:7px;
+  }
+  .top__name{font-size:15px;flex:0 1 auto}
+  .top__role{flex:none;white-space:nowrap}
+  /* Nje ndares i qete mes te dyjave, qe te mos duken si nje fjali. */
+  .top__role::before{content:"·";margin-right:7px;color:var(--line)}
+}

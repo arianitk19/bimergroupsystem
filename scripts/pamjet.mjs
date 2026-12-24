@@ -49,17 +49,46 @@ const PAMJET = [
   { emri: 'Ndihma — agjenti',         moduli: '/js/core/ndihma.js', thirrja: "m.hap('agjent')" },
   { emri: 'Ndihma — menaxherja',      moduli: '/js/core/ndihma.js', thirrja: "m.hap('menaxher')" },
   { emri: 'Ndihma — distributori',    moduli: '/js/core/ndihma.js', thirrja: "m.hap('distributor')" },
+
+/* Koka dhe shiriti ngjites. Keto dy u thyen ne prodhim pa u kapur nga asgje:
+   emri dilte "N..." sepse koka s'kishte media query, dhe shiriti nuk e mbulonte
+   anen e djathte sepse nje max-width:100% e kufizonte ne 335px nga 375 qe i
+   duheshin. Te dyja duken vetem kur dikush i mat. Tani maten vete. */
+{ emri: 'Koka dhe shiriti — emri më i gjatë', markup: `
+  <div class="app">
+    <header class="top">
+      <img class="top__logo" src="/assets/logo.png" alt="Bimer Group">
+      <div class="top__who"><div class="top__name">Nerxhivane Kasumi</div>
+        <div class="top__role">Administratore</div></div>
+      <button class="top__ndh" aria-label="Ndihma"></button>
+      <button class="top__kmb" aria-label="Njoftimet"></button>
+      <button class="top__tema" aria-label="Tema"></button>
+      <button class="top__out" aria-label="Dil"></button>
+    </header>
+    <main class="page"><div class="page__inner">
+      <div class="bar">
+        <div class="bar__row"><span class="bar__plan">Mbikëqyrja</span></div>
+        <div class="bar__meta">e enjte, 24 dhjetor</div>
+        <div class="tabs" role="tablist">
+          <button type="button">Sot</button><button type="button">Terreni</button>
+          <button type="button">Porositë</button><button type="button">Problemet</button>
+          <button type="button">Përdoruesit</button><button type="button">Raporte</button>
+          <button type="button">Cilësia</button>
+        </div>
+      </div>
+      <div class="panel-note">Përmbajtje nën shiritin ngjitës.</div>
+    </div></main>
+  </div>` },
 ];
 
 const faqja = (p) => `<!DOCTYPE html><html lang="sq"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/app.css"></head><body>
-<div class="app"><header class="top"><div class="top__who">
+${p.markup || `<div class="app"><header class="top"><div class="top__who">
 <div class="top__name">Provë</div><div class="top__role">Provë</div></div></header>
-<main class="page"><div class="page__inner"></div></main></div>
+<main class="page"><div class="page__inner"></div></main></div>`}
 <script type="module">
-import * as m from '${p.moduli}';
-${p.thirrja};
+${p.moduli ? `import * as m from '${p.moduli}'; ${p.thirrja};` : ''}
 window.__gati = true;
 </script></body></html>`;
 
@@ -103,9 +132,22 @@ for (const [i, p] of PAMJET.entries()) {
      kornizes. Prandaj maten vete elementet, nje nga nje. */
   const dalin = await faqe.evaluate((gj) => {
     const jashte = [];
+    /* Nje element brenda nje shiriti qe rreshqet anash (skedat, p.sh.) e ka
+       per detyre te dale jashte pamjes: aty rreshqitja eshte zgjidhja, jo
+       gabimi. Pa kete perjashtim prova bertiste per çdo skede dhe do te
+       mesohej te shperfillej — e meta me e rrezikshme qe mund te kete nje
+       prove. */
+    const brendaRreshqitesit = (e) => {
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        const ox = getComputedStyle(p).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+      return false;
+    };
     for (const e of document.querySelectorAll('body *')) {
       const r = e.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;       // te fshehurat nuk numerojne
+      if (brendaRreshqitesit(e)) continue;
       if (r.right > gj + 1 || r.left < -1) {
         jashte.push(`${e.className || e.tagName} del ${Math.round(Math.max(r.right - gj, -r.left))}px`);
       }
@@ -113,6 +155,36 @@ for (const [i, p] of PAMJET.entries()) {
     return jashte.slice(0, 4);                             // sa per ta treguar burimin
   }, GJERESIA);
   dalin.forEach(d => vuajtjet.push(d));
+
+  /* Teksti i prere. Nje emer qe del "N..." nuk e zgjeron faqen dhe nuk del
+     jashte ekranit — pra kontrolli i mesiperm nuk e sheh. Shihet vetem duke
+     krahasuar sa i duhet elementit me sa i eshte dhene. */
+  const prere = await faqe.evaluate(() => {
+    const t = [];
+    const nenRreshqites = (e) => {
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        const ox = getComputedStyle(p).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+      return false;
+    };
+    for (const e of document.querySelectorAll('body *')) {
+      if (e.children.length) continue;
+      if (nenRreshqites(e)) continue;
+      if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
+        t.push(`${e.className || e.tagName} pritet: "${(e.textContent||'').trim().slice(0,24)}"`);
+    }
+    /* Shiriti ngjites duhet te shkoje buze me buze; perndryshe permbajtja
+       qe rreshqet duket pran tij. */
+    const bar = document.querySelector('.bar');
+    if (bar) {
+      const r = bar.getBoundingClientRect();
+      if (r.left > 1 || r.right < window.innerWidth - 1)
+        t.push(`shiriti nuk e mbulon gjeresine: ${Math.round(r.left)}→${Math.round(r.right)} nga ${window.innerWidth}`);
+    }
+    return t.slice(0, 5);
+  });
+  prere.forEach(x => vuajtjet.push(x));
 
   if (vuajtjet.length) { gabime++; console.log(`     ✕ ${p.emri}`); vuajtjet.forEach(v => console.log(`        ${v}`)); }
   else console.log(`     ${p.emri} ok`);

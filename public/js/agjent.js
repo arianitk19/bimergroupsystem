@@ -408,7 +408,11 @@ function vizato() {
     const st = statusLabel(r.cooperation_status);
     /* Hapesire e palidhur pas pikezes: perndryshe nje adrese e gjate e le
        pikezen te vetme ne fund te rreshtit dhe e shpie kodin e llojit poshte. */
-    const bazë = [r.address_text, r.type_code].filter(Boolean).map(escapeHtml)
+    /* type_label, jo type_code: ky rresht tregonte nje shkronje te vetme
+       ("P") kur pika s'ka adrese, ndersa fleta e detajeve dhe paneli i
+       menaxheres tregojne emrin e plote. Ekrani qe shihet gjithe diten
+       ishte i vetmi qe fliste me kode. */
+    const bazë = [r.address_text, r.type_label || r.type_code].filter(Boolean).map(escapeHtml)
       .join(' \u00b7\u00a0');
     /* Statusi dilte brenda rreshtit te meta-se, i kuq dhe i trashe. Nje
        fraze si "bashkepunim i nderprere" e thyente rreshtin ne dy dhe
