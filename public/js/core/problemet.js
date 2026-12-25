@@ -36,7 +36,10 @@ const CILESIA = 0.72;
 /* Ngjeshja. createImageBitmap me imageOrientation:'from-image' e kthen
    vete foton sipas EXIF-it — pa te, fotot e bera me telefonin vertikal
    dalin te kthyera ne anë, dhe administratorja sheh nje dyqan te shtrire. */
-async function ngjesh(file) {
+/* Eksportohet qe te provohet: nje foto telefoni eshte 3–5 MB dhe kova lejon
+   2. Ngjeshja eshte ajo qe mban tere rrugen e fotos ne kembe, pra duhet
+   matur me nje foto te vertete, jo besuar. */
+export async function ngjesh(file) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });

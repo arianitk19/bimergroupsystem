@@ -105,6 +105,10 @@ node scripts/pamjet.mjs || gab=1
 echo "── 6. Radha e punes ─────────────────────────────────────────"
 # Rrjeta e sigurise: deshtim, shenim, prove e dyte, ruajtje.
 node scripts/radha.mjs || gab=1
+
+echo "── 7. Fotoja e problemit ────────────────────────────────────"
+# Mes kameres dhe koves rri vetem ngjeshja: 12 megapiksel ne 2 MB.
+node scripts/fotoja.mjs || gab=1
 else
   echo "node mungon — importet nuk u kontrolluan"
 fi
