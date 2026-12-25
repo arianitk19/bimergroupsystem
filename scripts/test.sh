@@ -132,6 +132,12 @@ node scripts/fotoja.mjs || gab=1
 echo "── 9. Lokacioni gjate vizites ───────────────────────────────"
 # GPS-i eshte ndihmese, jo kusht: asnje gjendje e tij nuk e ndal viziten.
 node scripts/lokacioni.mjs || gab=1
+
+echo "── 10. Rrjedhat ne shfletues ────────────────────────────────"
+# Hapat e tjere masin pjese; ky hyn si punetor dhe e kalon diten, ne
+# Chromium, Firefox dhe WebKit. Supabase zevendesohet me nje dyshe, pra
+# asnje baze nuk preket.
+node scripts/rrjedhat.mjs || gab=1
 else
   echo "node mungon — importet nuk u kontrolluan"
 fi
