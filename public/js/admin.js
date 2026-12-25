@@ -870,6 +870,8 @@ const FUSHAT = {
   role: 'roli', region_id: 'rajoni', is_active: 'gjendja',
   username: 'përdoruesi', first_name: 'emri', last_name: 'mbiemri',
   must_change_password: 'fjalëkalimi i përkohshëm',
+  location_consent_at: 'pëlqimi i lokacionit',
+  phone: 'telefoni', email: 'emaili', notes: 'shënimi',
   original_title: 'titulli', workday: 'dita', territory_id: 'terreni',
   display_order: 'renditja'
 };
