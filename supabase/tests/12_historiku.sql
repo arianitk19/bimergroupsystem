@@ -31,36 +31,36 @@ begin
   perform set_config('request.jwt.claim.sub', v_admina::text, true);
   select count(*) into n from public.historiku(50);
   if n = 0 then
-    raise exception 'N1 deshtoi: administratorja nuk sheh asnje rresht historiku';
+    raise exception 'V1 deshtoi: administratorja nuk sheh asnje rresht historiku';
   end if;
-  raise notice '     N1 administratorja e sheh historikun (% rreshta) ok', n;
+  raise notice 'V1 ok: administratorja e sheh historikun (% rreshta)', n;
 
   -- N2: veprimi dhe fusha e ndryshuar dalin me fjale, jo si JSON
   select detaji into t from public.historiku(50)
    where mbi = 'provehistori' and veprimi = 'ndryshoi' limit 1;
   if t is null or t not like '%role%' then
-    raise exception 'N2 deshtoi: ndryshimi i rolit nuk u tregua (dolii: %)', coalesce(t, 'asgje');
+    raise exception 'V2 deshtoi: ndryshimi i rolit nuk u tregua (dolii: %)', coalesce(t, 'asgje');
   end if;
   if t like '%updated_at%' then
-    raise exception 'N2 deshtoi: zhurma updated_at nuk u hoq (doli: %)', t;
+    raise exception 'V2 deshtoi: zhurma updated_at nuk u hoq (doli: %)', t;
   end if;
-  raise notice '     N2 ndryshimi tregohet me fjale, pa zhurme (%) ok', t;
+  raise notice 'V2 ok: ndryshimi tregohet me fjale, pa zhurme (%)', t;
 
   -- N3: agjenti NUK e sheh historikun e kompanise
   perform set_config('request.jwt.claim.sub', v_agjenti::text, true);
   select count(*) into n from public.historiku(50);
   if n <> 0 then
-    raise exception 'N3 deshtoi: agjenti sheh % rreshta historiku', n;
+    raise exception 'V3 deshtoi: agjenti sheh % rreshta historiku', n;
   end if;
-  raise notice '     N3 agjenti nuk e sheh historikun e kompanise ok';
+  raise notice 'V3 ok: agjenti nuk e sheh historikun e kompanise';
 
   -- N4: kufiri i rreshtave respektohet dhe nuk shperthen
   perform set_config('request.jwt.claim.sub', v_admina::text, true);
   select count(*) into n from public.historiku(3);
   if n > 3 then
-    raise exception 'N4 deshtoi: u kerkuan 3 rreshta, u kthyen %', n;
+    raise exception 'V4 deshtoi: u kerkuan 3 rreshta, u kthyen %', n;
   end if;
-  raise notice '     N4 kufiri i rreshtave respektohet ok';
+  raise notice 'V4 ok: kufiri i rreshtave respektohet';
 end $hi$;
 
 rollback;
