@@ -11,7 +11,7 @@ import { sb } from './core/sb.js';
 import { etiketaEKategorise, lidhjaEFotos } from './core/problemet.js';
 import { renderAgjent } from './agjent.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, ditaJavës, dataPaVit, ora, njesia, gabim} from './core/ui.js';
+         emriIDites, ditaJavës, dataPaVit, ora, njesia, iso, gabim} from './core/ui.js';
 import { viewRaportet } from './core/raportet.js';
 
 const ROLE_SQ = { super_admin:'Administrator', menaxher:'Menaxher',
@@ -24,7 +24,8 @@ const PAMJET = [
   { id: 'problemet',   etiketa: 'Problemet' },
   { id: 'perdoruesit', etiketa: 'Përdoruesit' },
   { id: 'raportet',    etiketa: 'Raporte' },
-  { id: 'cilesia',     etiketa: 'Cilësia' }
+  { id: 'cilesia',     etiketa: 'Cilësia' },
+  { id: 'historiku',   etiketa: 'Historiku' }
 ];
 
 /* Emrat shqip te gjendjeve te porosise (enum-i u riemertua ne migrimin 17). */
@@ -187,6 +188,7 @@ function hap() {
   if (pamja === 'problemet')   return viewProblemet();
   if (pamja === 'perdoruesit') return viewPerdoruesit();
   if (pamja === 'cilesia')     return viewCilesia();
+  if (pamja === 'historiku')   return viewHistoriku();
   return viewRaportet(el('#out'));
 }
 
@@ -851,6 +853,74 @@ export async function renderAdmin(node, prof) {
    do te thoshte dhjetera thirrje per nje liste qe shpesh shihet e
    shpejte. Merret kur administratorja e kerkon. */
 let probFiltri = 'hapura';
+
+/* ===================================================================== historiku
+   audit_logs mbushej qysh nga dita e pare dhe nuk e lexonte askush. Nje
+   gjurme qe nuk shihet eshte nje gjurme qe praktikisht nuk ekziston: ne
+   çastin kur dikush pyet "kush ia ndryshoi rolin ketij punetori", pergjigjja
+   duhet te jete nje ekran, jo nje kerkese per ndihme teknike.
+
+   RLS e kufizon leximin te administratorja; funksioni eshte invoker pikerisht
+   qe ajo kufi te zbatohet, dhe nje prove e mban ate vend. */
+/* Emrat e kolonave perkthehen. 'region_id' dhe 'must_change_password' i
+   thone diçka atij qe e ka shkruar bazen, jo administratores qe do te dije
+   se kujt i ndryshoi rajoni. Nje fushe e panjohur mbetet si eshte: me mire
+   nje emer teknik se nje heshtje. */
+const FUSHAT = {
+  role: 'roli', region_id: 'rajoni', is_active: 'gjendja',
+  username: 'përdoruesi', first_name: 'emri', last_name: 'mbiemri',
+  must_change_password: 'fjalëkalimi i përkohshëm',
+  original_title: 'titulli', workday: 'dita', territory_id: 'terreni',
+  display_order: 'renditja'
+};
+const emriIFushes = (k) => FUSHAT[k] || k;
+
+async function viewHistoriku() {
+  const out = el('#out'), al = el('#al');
+  const imja = ++seria;
+  hideAlert(al);
+  out.innerHTML = '<div class="skel" role="status" aria-label="Po ngarkohet"><i></i><i></i><i></i></div>';
+
+  const { data, error } = await sb.rpc('historiku', { p_limit: 80 });
+  if (imja !== seria) return;
+  if (error) { out.innerHTML = ''; return showAlert(al, gabim(error)); }
+
+  const rr = data || [];
+  if (!rr.length) {
+    out.innerHTML = '<p class="udhezim">Ende asnjë ndryshim i regjistruar.</p>';
+    return;
+  }
+
+  /* Data shkruhet vetem kur nderron dita: nje liste ku çdo rresht perserit
+     "25 dhjetor" e ben me te veshtire te shohesh se ku mbaron nje dite. */
+  let ditaFundit = null;
+  const rreshta = rr.map((r) => {
+    const d = new Date(r.kur);
+    const dita = iso(d);
+    const koka = dita !== ditaFundit
+      ? `<li class="hist__dite">${escapeHtml(ditaJavës(d) + ', ' + dataPaVit(d))}</li>` : '';
+    ditaFundit = dita;
+    const ora = d.toLocaleTimeString('sq', { hour: '2-digit', minute: '2-digit' });
+    return koka + `
+      <li class="hist__it">
+        <div class="hist__kr">
+          <span class="hist__kush">${escapeHtml(r.kush || 'sistemi')}</span>
+          <span class="hist__ora">${escapeHtml(ora)}</span>
+        </div>
+        <div class="hist__cka">
+          ${escapeHtml(r.veprimi)} ${escapeHtml(r.cfare)}
+          <b>${escapeHtml(r.mbi || '—')}</b>
+        </div>
+        ${r.detaji ? `<div class="hist__det">ndryshoi: ${escapeHtml(
+            r.detaji.split(', ').map(emriIFushes).join(', '))}</div>` : ''}
+      </li>`;
+  }).join('');
+
+  out.innerHTML = `
+    <p class="udhezim">Kush e ndryshoi çfarë, dhe kur. Ruhet vetë nga sistemi
+       dhe nuk fshihet dot nga brenda aplikacionit.</p>
+    <ul class="hist">${rreshta}</ul>`;
+}
 
 async function viewProblemet() {
   const out = el('#out'), al = el('#al');

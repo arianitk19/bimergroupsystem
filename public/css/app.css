@@ -1848,3 +1848,31 @@ button,a,.row,.plans li button,summary{-webkit-tap-highlight-color:transparent}
   /* Nje ndares i qete mes te dyjave, qe te mos duken si nje fjali. */
   .top__role::before{content:"·";margin-right:7px;color:var(--line)}
 }
+
+/* ===================================================================
+   Historiku — auditimi i lexueshem
+   ------------------------------------------------------------------
+   Nje liste ngjarjesh, jo nje tabele: ne telefon nje tabele me pese
+   kolona ose rreshqet anash ose i ngjesh fjalet deri sa te mos lexohen.
+   =================================================================== */
+.hist{list-style:none;display:flex;flex-direction:column;gap:2px;margin-top:12px}
+
+/* Data shkruhet vetem kur nderron dita. E perseritur ne çdo rresht, ajo
+   e fsheh pikerisht ate qe syri kerkon: ku mbaron nje dite. */
+.hist__dite{
+  margin:16px 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;
+  color:var(--ink-mute);text-transform:uppercase;
+}
+.hist__dite:first-child{margin-top:0}
+
+.hist__it{
+  border-left:2px solid var(--line);padding:9px 0 9px 13px;
+}
+.hist__kr{display:flex;align-items:baseline;gap:8px}
+.hist__kush{font-size:14px;font-weight:600;color:var(--ink)}
+.hist__ora{font-size:12px;color:var(--ink-mute);margin-left:auto;flex:none}
+.hist__cka{margin-top:2px;font-size:14px;color:var(--ink-soft);line-height:1.45}
+.hist__cka b{color:var(--ink);font-weight:600}
+.hist__det{
+  margin-top:4px;font-size:12px;color:var(--ink-mute);
+}

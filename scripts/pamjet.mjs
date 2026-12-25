@@ -156,6 +156,33 @@ const PAMJET = [
       <button class="btn" type="button">Pranoj dhe vazhdoj</button>
     </div>
   </div></main></div>` },
+
+/* Historiku. Nje liste ngjarjesh ne telefon: emrat e gjate dhe fjalet e
+   gjata jane rasti qe e thyen. */
+{ emri: 'Historiku — emra dhe fjalë të gjata', markup: `
+  <div class="app"><main class="page"><div class="page__inner">
+    <p class="udhezim">Kush e ndryshoi çfarë, dhe kur.</p>
+    <ul class="hist">
+      <li class="hist__dite">e premte, 25 dhjetor</li>
+      <li class="hist__it">
+        <div class="hist__kr"><span class="hist__kush">nerxhivanekasumi</span>
+          <span class="hist__ora">14:05</span></div>
+        <div class="hist__cka">ndryshoi llogari <b>lorentmjekiqi</b></div>
+        <div class="hist__det">ndryshoi: is_active, must_change_password, region_id, role</div>
+      </li>
+      <li class="hist__it">
+        <div class="hist__kr"><span class="hist__kush">njomzajusaj</span>
+          <span class="hist__ora">09:12</span></div>
+        <div class="hist__cka">shtoi plan <b>Merkure II B.Diellit -Matiqan</b></div>
+      </li>
+      <li class="hist__dite">e enjte, 24 dhjetor</li>
+      <li class="hist__it">
+        <div class="hist__kr"><span class="hist__kush">sistemi</span>
+          <span class="hist__ora">19:00</span></div>
+        <div class="hist__cka">fshiu llogari <b>provaagjent</b></div>
+      </li>
+    </ul>
+  </div></main></div>` },
 ];
 
 const faqja = (p) => `<!DOCTYPE html><html lang="sq"><head><meta charset="utf-8">
