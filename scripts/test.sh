@@ -98,6 +98,21 @@ echo "────────────────────────�
 if command -v node >/dev/null 2>&1; then
   node scripts/importet.mjs || gab=1
 
+# ------------------------------------------------------------------
+# Playwright: ne laptop mungesa e tij lejohet, ne CI jo.
+#
+# Kater hapat e fundit hapin nje shfletues. Kur Playwright mungon, ata
+# kapercehen me nje rresht — e drejte per nje laptop pa te, por ne nje
+# ekzekutim automatik do te thote qe suita del JESHILE duke mos provuar
+# gjysmen e vet. Pikerisht lloji i heshtjes qe kjo suite ekziston per ta
+# ndaluar. Prandaj ne CI mungesa eshte deshtim, jo kapercim.
+# ------------------------------------------------------------------
+if [ -n "${CI:-}" ] && ! node -e "require('playwright')" 2>/dev/null; then
+  echo "✗ Playwright mungon ne CI: hapat 6-9 do te kaperceheshin pa u vene re." >&2
+  echo "  Ne workflow duhen te dyja:  npm install --no-save playwright  dhe  npx playwright install --with-deps chromium" >&2
+  exit 1
+fi
+
 echo "── 5. Dy burime qe duhet te pajtohen ────────────────────────"
 # E njejta njohuri ne dy vende largohet me kohen. Ky hap e kap kur ndodh.
 node scripts/pajtimi.mjs
