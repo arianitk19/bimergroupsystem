@@ -36,6 +36,14 @@ try {
 
 const RRENJA = new URL('../public/', import.meta.url).pathname;
 const PORTA = 8823;
+/* Pese gjeresi, jo nje. 360 eshte Android-i i lire qe e ka shumica e
+   agjenteve, 375 iPhone-i i vogel, 390 iPhone-i i zakonshem, 768 tableti,
+   1440 ekrani i administratores. Nje faqe mund te jete e paster ne 375 dhe
+   e thyer ne 360: dallimi eshte 15px, por nje emer i gjate ben pikerisht
+   aty dallimin mes "Nerxhivane" dhe "Nerxhiva...".
+   Te dyja temat, sepse ngjyrat e kontrastit ndryshojne me data-tema. */
+const GJERESITE = [360, 375, 390, 768, 1440];
+const TEMAT = ['drite', 'erret'];
 const GJERESIA = 375;           // telefoni me i ngushte qe perdoret realisht
 
 const LLOJET = { '.html': 'text/html', '.js': 'text/javascript',
@@ -185,7 +193,7 @@ const PAMJET = [
   </div></main></div>` },
 ];
 
-const faqja = (p) => `<!DOCTYPE html><html lang="sq"><head><meta charset="utf-8">
+const faqja = (p, tema = 'drite') => `<!DOCTYPE html><html lang="sq" data-tema="${tema}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/app.css"></head><body>
 ${p.markup || `<div class="app"><header class="top"><div class="top__who">
@@ -201,7 +209,7 @@ const server = createServer(async (req, res) => {
   if (u.pathname.startsWith('/__pamje/')) {
     const p = PAMJET[Number(u.pathname.split('/')[2])];
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    return res.end(faqja(p));
+    return res.end(faqja(p, u.searchParams.get('tema') || 'drite'));
   }
   try {
     /* normalize + prefiks: nje kerkese si /../../etc/passwd nuk del dot
@@ -218,13 +226,16 @@ await new Promise(r => server.listen(PORTA, '127.0.0.1', r));
 const shfletuesi = await chromium.launch();
 let gabime = 0;
 
-for (const [i, p] of PAMJET.entries()) {
-  const faqe = await shfletuesi.newPage({ viewport: { width: GJERESIA, height: 820 } });
+for (const gjeresia of GJERESITE) {
+ for (const tema of TEMAT) {
+  const vargu = [];
+  for (const [i, p] of PAMJET.entries()) {
+  const faqe = await shfletuesi.newPage({ viewport: { width: gjeresia, height: 820 } });
   const vuajtjet = [];
   faqe.on('pageerror', e => vuajtjet.push('gabim: ' + (e.message || e)));
   faqe.on('console', m => m.type() === 'error' && vuajtjet.push('konsola: ' + m.text()));
 
-  await faqe.goto(`http://127.0.0.1:${PORTA}/__pamje/${i}`);
+  await faqe.goto(`http://127.0.0.1:${PORTA}/__pamje/${i}?tema=${tema}`);
   await faqe.waitForFunction('window.__gati === true', { timeout: 8000 }).catch(
     () => vuajtjet.push('moduli nuk u vizatua fare'));
   /* Te gjitha seksionet hapen: nje rresht i gjate del jashte vetem kur shihet. */
@@ -257,7 +268,7 @@ for (const [i, p] of PAMJET.entries()) {
       }
     }
     return jashte.slice(0, 4);                             // sa per ta treguar burimin
-  }, GJERESIA);
+  }, gjeresia);
   dalin.forEach(d => vuajtjet.push(d));
 
   /* Teksti i prere. Nje emer qe del "N..." nuk e zgjeron faqen dhe nuk del
@@ -278,21 +289,48 @@ for (const [i, p] of PAMJET.entries()) {
       if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
         t.push(`${e.className || e.tagName} pritet: "${(e.textContent||'').trim().slice(0,24)}"`);
     }
-    /* Shiriti ngjites duhet te shkoje buze me buze; perndryshe permbajtja
-       qe rreshqet duket pran tij. */
+    /* Shiriti ngjites duhet te shkoje buze me buze — por buze me çfare?
+       Pohimi i pare ishte "deri ne buzet e ekranit". Ne telefon dilte, ne
+       1440px jo: aty shtylla eshte 600px ne mes dhe nje shirit i shtrire ne
+       1440 do te ishte i prishur, jo i sakte. Pra prova ishte e gabuar, jo
+       faqja.
+       Rregulli i vertete: shiriti anulon mbushjen anesore te shtylles dhe
+       shkon buze me buze me TE. Ne telefon kjo prodhon pikerisht 0→375,
+       pra gabimi i vjeter (i kufizuar ne 335px) kapet njesoj. */
     const bar = document.querySelector('.bar');
-    if (bar) {
-      const r = bar.getBoundingClientRect();
-      if (r.left > 1 || r.right < window.innerWidth - 1)
-        t.push(`shiriti nuk e mbulon gjeresine: ${Math.round(r.left)}→${Math.round(r.right)} nga ${window.innerWidth}`);
+    const shtylla = document.querySelector('.page__inner');
+    const faqja = document.querySelector('.page');
+    if (bar && shtylla && faqja) {
+      const b = bar.getBoundingClientRect(), c = shtylla.getBoundingClientRect();
+      /* Mbushja lexohet nga .page, sepse aty rri --pad qe shiriti e anulon
+         me margjine negative. E lexuar, jo e ngurtesuar: nese nje dite --pad
+         behet 24px, prova ndjek vetvetiu dizajnin dhe nuk gabon. */
+      const st = getComputedStyle(faqja);
+      const pm = parseFloat(st.paddingLeft) || 0, pd = parseFloat(st.paddingRight) || 0;
+      const duhet = [c.left - pm, c.right + pd];
+      if (Math.abs(b.left - duhet[0]) > 1 || Math.abs(b.right - duhet[1]) > 1)
+        t.push(`shiriti nuk perputhet me shtyllen: ${Math.round(b.left)}→${Math.round(b.right)}, pritej ${Math.round(duhet[0])}→${Math.round(duhet[1])}`);
     }
     return t.slice(0, 5);
   });
   prere.forEach(x => vuajtjet.push(x));
 
-  if (vuajtjet.length) { gabime++; console.log(`     ✕ ${p.emri}`); vuajtjet.forEach(v => console.log(`        ${v}`)); }
-  else console.log(`     ${p.emri} ok`);
+  if (vuajtjet.length) { gabime++; vargu.push({ emri: p.emri, vuajtjet }); }
   await faqe.close();
+  }
+  /* Nje rresht per konfigurim. Nenta pamje x pese gjeresi x dy tema jane 90
+     rreshta "ok" qe askush nuk i lexon; nje liste e gjate "ok" i fsheh ato
+     pak qe nuk jane. Prandaj del vetem permbledhja, dhe hollesite vetem aty
+     ku diçka prishet. */
+  if (!vargu.length) console.log(`     ${gjeresia}px ${tema === 'drite' ? 'e ndritshme' : 'e errët'} — ${PAMJET.length}/${PAMJET.length} ok`);
+  else {
+    console.log(`     ✕ ${gjeresia}px ${tema === 'drite' ? 'e ndritshme' : 'e errët'} — ${vargu.length} pamje me probleme`);
+    for (const v of vargu) {
+      console.log(`        ${v.emri}`);
+      v.vuajtjet.forEach(x => console.log(`           ${x}`));
+    }
+  }
+ }
 }
 
 await shfletuesi.close();

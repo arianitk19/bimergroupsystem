@@ -102,7 +102,7 @@ echo "── 5. Dy burime qe duhet te pajtohen ───────────
 # E njejta njohuri ne dy vende largohet me kohen. Ky hap e kap kur ndodh.
 node scripts/pajtimi.mjs
 
-echo "── 6. Pamjet ne telefon ─────────────────────────────────────"
+echo "── 6. Pamjet: 5 gjeresi x 2 tema ────────────────────────────"
 # Vizatimi dhe dalja jashte ekranit: dy gjera qe makina i kap me mire se syri.
 node scripts/pamjet.mjs || gab=1
 
