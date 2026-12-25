@@ -68,15 +68,25 @@ done
 cat <<FUND
 
 Per ta kthyer, ne nje projekt TE RI Supabase:
-  1. Krijo projektin dhe merr lidhjen e tij.
-  2. gzip -dc $EMRI | psql "<lidhja e re>"
-  3. Krijo llogarite nga paneli, sipas $PERD.
-  4. Rilidh profilet me llogarite e reja (id-te ndryshojne).
+  export DATABASE_URL='<lidhja e projektit te ri>'
+  bash scripts/rikthimi.sh $EMRI
 
-Dy kufij, te dy te provuar:
-  - Kthimi kerkon nje projekt Supabase, jo nje Postgres te thate. Kolona
-    clients.name_normalized therret extensions.unaccent, qe ekziston vetem
-    atje; pa te, TE GJITHE klientet bien pa u vene re.
-  - Llogarite e hyrjes nuk jane ne kopje. Te dhenat e punes kthehen te
-    plota, por kush hyn ne sistem rikrijohet me dore.
+Mos e bej me dore. Procedura u provua vertet — nje kopje u kthye ne nje baze
+te paster — dhe nxori tri gjera qe dokumentimi i meparshem nuk i dinte:
+
+  - Pa extensions.unaccent te ndezur PARA kthimit, bien te 2572 klientet,
+    ndersa planet dhe profilet kthehen. Pra ekrani hapet, duket sikur shkoi
+    mire, dhe lista e klienteve eshte zbrazur.
+  - Duhet edhe extensions.pg_trgm, per indeksin e kerkimit.
+  - Trigeri on_auth_user_created rri mbi auth.users, jashte kopjes. Pa te,
+    çdo llogari e hapur pas kthimit mbetet pa profil: punetori hyn dhe
+    sistemi nuk di as kush eshte.
+
+rikthimi.sh i ben te treja dhe numeron çfare u kthye; nese nje tabele del
+bosh, ndalon me gabim ne vend qe te te lere te besosh se u krye.
+
+Llogarite e hyrjes rikrijohen me dore sipas $PERD — aty jane fjalekalimet dhe
+nuk duhet te jene ne nje dosje — pastaj scripts/rilidhja.sql i lidh me
+profilet e kthyera: nje profil i vetem preket nga 16 çelesa te huaj ne 14
+tabela, prandaj rilidhja nuk behet me dore.
 FUND
