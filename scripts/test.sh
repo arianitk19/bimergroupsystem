@@ -98,15 +98,19 @@ echo "────────────────────────�
 if command -v node >/dev/null 2>&1; then
   node scripts/importet.mjs || gab=1
 
-echo "── 5. Pamjet ne telefon ─────────────────────────────────────"
+echo "── 5. Dy burime qe duhet te pajtohen ────────────────────────"
+# E njejta njohuri ne dy vende largohet me kohen. Ky hap e kap kur ndodh.
+node scripts/pajtimi.mjs
+
+echo "── 6. Pamjet ne telefon ─────────────────────────────────────"
 # Vizatimi dhe dalja jashte ekranit: dy gjera qe makina i kap me mire se syri.
 node scripts/pamjet.mjs || gab=1
 
-echo "── 6. Radha e punes ─────────────────────────────────────────"
+echo "── 7. Radha e punes ─────────────────────────────────────────"
 # Rrjeta e sigurise: deshtim, shenim, prove e dyte, ruajtje.
 node scripts/radha.mjs || gab=1
 
-echo "── 7. Fotoja e problemit ────────────────────────────────────"
+echo "── 8. Fotoja e problemit ────────────────────────────────────"
 # Mes kameres dhe koves rri vetem ngjeshja: 12 megapiksel ne 2 MB.
 node scripts/fotoja.mjs || gab=1
 else
