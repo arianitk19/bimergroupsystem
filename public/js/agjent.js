@@ -5,7 +5,7 @@
    ===================================================================== */
 import { sb } from './core/sb.js';
 import { el, setBusy, showAlert, hideAlert, escapeHtml,
-         emriIDites, rendiIDites, rendiISotem, ditaJavës, dataPaVit, dataGjatë, dataShkurt, ora, fletë, lidhjetEHartes, gabim} from './core/ui.js';
+         emriIDites, rendiIDites, rendiISotem, kodiISotem, ditaJavës, iso, dataPaVit, dataGjatë, dataShkurt, ora, fletë, lidhjetEHartes, gabim} from './core/ui.js';
 import { provoOseVendos, sa as saNeRadhe, degjo as degjoRadhen, derdh } from './core/radha.js';
 import { fletaEProblemit, etiketaEKategorise } from './core/problemet.js';
 
@@ -75,6 +75,23 @@ function marksHtml(lastFour) {
 
 
 /* ------------------------------------------------- pamja: zgjidh planin */
+/* Plani i sotem sipas workday-t, brenda rajonit te agjentes — RLS e kufizon
+   vete. Nese dita s'ka plan (fundjava, ose nje rajon pa plan per ate dite),
+   kthen null dhe hapet zgjedhesi: me mire nje pyetje se nje rruge e gabuar. */
+async function planiISotem() {
+  const kodi = kodiISotem();
+  if (!kodi) return null;
+  const { data, error } = await sb
+    .from('route_plans')
+    .select('id, sheet_order')
+    .eq('workday', kodi)
+    .eq('is_active', true)
+    .order('sheet_order', { ascending: true })
+    .limit(1);
+  if (error || !data || !data.length) return null;
+  return data[0].id;
+}
+
 async function viewPlanPicker() {
   view.innerHTML = `
     <div class="bar">
@@ -185,7 +202,7 @@ async function viewPlanPicker() {
 }
 
 function hapPlanin(id) {
-  try { localStorage.setItem(PLANI_KEY, id); } catch (_) {}
+  try { localStorage.setItem(PLANI_KEY, id + '|' + iso(new Date())); } catch (_) {}
   filtri = '';
   viewDita(id);
 }
@@ -253,7 +270,9 @@ async function ngarko(planId) {
      te ishte zhurme, dhe do ta fshihte pikerisht rreshtin qe sapo ndryshoi. */
   listaEre = true;
   vetemPaLok = false;
-  if (!onBack) { try { localStorage.setItem(PLANI_KEY, planId); } catch (_) {} }
+  if (!onBack) {
+    try { localStorage.setItem(PLANI_KEY, planId + '|' + iso(new Date())); } catch (_) {}
+  }
 
   const [{ data: p, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
     sb.from('route_plans')
@@ -1230,9 +1249,25 @@ export async function renderAgjent(node, prof, opts = {}) {
   try {
     if (opts.planId) { await viewDita(opts.planId); return; }
 
-    let ruajtur = null;
-    try { ruajtur = localStorage.getItem(PLANI_KEY); } catch (_) {}
-    if (ruajtur) await viewDita(ruajtur);
+    /* Deri tani ketu rikthehej thjesht plani i fundit i hapur, pa e pyetur
+       kurre se ç'dite eshte sot. Planet jane per dite te javes — 'Merkure I
+       Qender I', 'Premte I-III' — pra te premten agjentja hapte rrugen e se
+       merkures dhe shkonte te dyqanet e gabuara. Njoftimi i mengjesit e
+       llogariste saktë diten; vetem ekrani jo, dhe te dy flisnin ndryshe.
+
+       Tani: nje plan i zgjedhur me dore SOT mbetet i hapur gjithe diten,
+       sepse ajo zgjedhje eshte e qellimshme. Nje i djeshem jo — nesër hapet
+       plani i nesërm. */
+    let ruajtur = null, ruajturDita = null;
+    try {
+      const v = localStorage.getItem(PLANI_KEY);
+      if (v) { const c = v.split('|'); ruajtur = c[0]; ruajturDita = c[1] || null; }
+    } catch (_) {}
+
+    if (ruajtur && ruajturDita === iso(new Date())) { await viewDita(ruajtur); return; }
+
+    const iSotmi = await planiISotem();
+    if (iSotmi) await viewDita(iSotmi);
     else await viewPlanPicker();
   } catch (e) {
     view.innerHTML = `<div class="alert" role="alert">

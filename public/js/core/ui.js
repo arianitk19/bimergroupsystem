@@ -98,6 +98,12 @@ export function rendiIDites(kodi) {
 /** Rendi i sotem: 1 = e hene ... 7 = e diel. */
 export function rendiISotem(d = new Date()) { return ((d.getDay() + 6) % 7) + 1; }
 
+/* Kodi i dites, si e shkruan baza te route_plans.workday. E shtuna dhe e
+   diela kthejne null: nuk ka plan pune per to, dhe nje plan i shpikur eshte
+   me keq se asnje. */
+const DITE_KODI = { 1: 'hane', 2: 'marte', 3: 'merkure', 4: 'enjte', 5: 'premte' };
+export function kodiISotem(d = new Date()) { return DITE_KODI[rendiISotem(d)] || null; }
+
 /** 11 dhjetor 2026 */
 export function dataGjatë(d) { return d.getDate() + ' ' + MUAJT[d.getMonth()] + ' ' + d.getFullYear(); }
 
