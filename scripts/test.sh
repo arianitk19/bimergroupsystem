@@ -138,6 +138,12 @@ echo "── 10. Rrjedhat ne shfletues ─────────────�
 # Chromium, Firefox dhe WebKit. Supabase zevendesohet me nje dyshe, pra
 # asnje baze nuk preket.
 node scripts/rrjedhat.mjs || gab=1
+
+echo "── 11. Rrjedhat mbi bazen e vertete ─────────────────────────"
+# Dyshja provon ekranin; kjo provon SQL-ne dhe RLS-ne. Kapercehet vetvetiu
+# nese PostgREST nuk po punon, sepse jo çdo makine e ka — por kur punon,
+# aplikacioni i vertete flet me 55 migrimet dhe 2572 klientet.
+node scripts/rrjedhat-baza.mjs || gab=1
 else
   echo "node mungon — importet nuk u kontrolluan"
 fi

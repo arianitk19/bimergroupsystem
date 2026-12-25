@@ -19,8 +19,19 @@ export function registerSW() {
 
   let uRingarkua = false;
 
+  /* Ne instalimin e PARE nuk ka çfare te freskohet: faqja qe sapo u hap ESHTE
+     versioni i ri. Megjithate skipWaiting + claim e ndezin 'controllerchange'
+     edhe atehere, dhe faqja ringarkohej nen duart e perdoruesit. Ne vizite te
+     pare kjo bie pikerisht mbi ekranin e kyçjes: shkruan fjalekalimin, shtyp
+     Kyçu, dhe faqja rifillon pa thene asgje — edhe mesazhi i gabimit zhduket.
+     U zbulua nga nje prove qe priste mesazhin "fjalekalimi nuk eshte i sakte"
+     dhe nuk e gjente kurre.
+     Freskimi ka kuptim vetem kur KISHTE nje kontrollues te meparshem, pra kur
+     bëhet fjale per nje version te ri qe zevendeson nje te vjeter. */
+  const kishteKontrollues = !!navigator.serviceWorker.controller;
+
   function ringarko() {
-    if (uRingarkua) return;
+    if (uRingarkua || !kishteKontrollues) return;
     // Mos e nderprit nje flete te hapur — prit sa te mbyllet.
     if (document.querySelector('.sheet')) {
       setTimeout(ringarko, 1500);
