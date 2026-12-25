@@ -113,6 +113,10 @@ node scripts/radha.mjs || gab=1
 echo "── 8. Fotoja e problemit ────────────────────────────────────"
 # Mes kameres dhe koves rri vetem ngjeshja: 12 megapiksel ne 2 MB.
 node scripts/fotoja.mjs || gab=1
+
+echo "── 9. Lokacioni gjate vizites ───────────────────────────────"
+# GPS-i eshte ndihmese, jo kusht: asnje gjendje e tij nuk e ndal viziten.
+node scripts/lokacioni.mjs || gab=1
 else
   echo "node mungon — importet nuk u kontrolluan"
 fi

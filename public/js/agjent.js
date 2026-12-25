@@ -587,7 +587,10 @@ function pozicioni() {
   return Promise.resolve({});
 }
 
-function pozicioniSakte(ms = 12000) {
+/* Eksportohen qe te provohen: lokacioni eshte e vetmja ankese nga terreni
+   qe nuk u riprodhua dot ne desktop, dhe nje sjellje qe nuk matet mbetet
+   hamendje. */
+export function pozicioniSakte(ms = 12000) {
   return new Promise((res) => {
     if (!navigator.geolocation) return res({ arsye: 'pa_gps' });
     const t = setTimeout(() => res({ arsye: 'vonoi' }), ms + 1000);
@@ -601,7 +604,7 @@ function pozicioniSakte(ms = 12000) {
 }
 
 /* Nje matje qe s'duhet ruajtur kurre. */
-function koordinateEKeqe(o) {
+export function koordinateEKeqe(o) {
   if (o.lat == null || o.lng == null) return 'Nuk u mor pozicioni.';
   if (Math.abs(o.lat) < 0.001 && Math.abs(o.lng) < 0.001)
     return 'Pozicioni doli i pavlefshëm. Provo përsëri jashtë dyqanit.';
