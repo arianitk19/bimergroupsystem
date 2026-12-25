@@ -107,7 +107,7 @@ async function ngarko() {
         ? `<div class="ord__vend">
              ${o.address_text ? `<span class="ord__adr">${escapeHtml(o.address_text)}</span>` : ''}
              ${harta.map(l => `<a class="ord__harte" target="_blank" rel="noopener"
-                   href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('')}
+                   href="${l.href}">${l.ikona}<span>${escapeHtml(l.teksti)}</span></a>`).join('')}
            </div>` : ''}
       ${o.undelivered_reason ? `<div class="ord__arsye">${escapeHtml(o.undelivered_reason)}</div>` : ''}
       <div class="ord__meta">${ku}${ku ? ' · ' : ''}${escapeHtml(koha)}</div>

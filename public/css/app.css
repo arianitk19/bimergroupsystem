@@ -498,8 +498,11 @@ a{color:var(--sky-ink)}
 }
 /* Vendi: adresa dhe harta ne nje rresht, harta si cak i prekshem.
    Shtypet ne makine, shpesh me doreza. */
-.ord__vend{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
-.ord__adr{font-size:13px;color:var(--ink-mute);line-height:1.45;flex:1;min-width:140px}
+.ord__vend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+/* Adresa ze rreshtin e vet dhe lidhjet rrine bashke poshte saj.
+   Me pare adresa dhe lidhja e pare ndanin nje rresht, kurse e dyta binte
+   vetem poshte majtas — dukej si rastesi, jo si zgjedhje. */
+.ord__adr{font-size:13px;color:var(--ink-mute);line-height:1.45;flex:1 0 100%}
 /* Matur ne 375px: 82x33 dhe 74x33, me 10px mes tyre. Dy destinacione te
    ndryshme aq afer, dhe me te ulet se nje objektiv i rehatshem prekjeje,
    jane gabim klikimi qe pret te ndodhe — distributori i shtyp keto me
@@ -507,11 +510,16 @@ a{color:var(--sky-ink)}
    siperfaqja rritet pa u rritur as shkronja as karta. */
 .ord__harte{
   flex:none;font-size:13px;font-weight:500;color:var(--sky-ink);
-  display:inline-flex;align-items:center;min-height:40px;
+  display:inline-flex;align-items:center;gap:6px;min-height:40px;
   margin-right:6px;                 /* 10px e .ord__vend + 6 = 16 mes tyre */
-  text-decoration:none;box-shadow:inset 0 -1px 0 currentColor;
+  text-decoration:none;
 }
 .ord__harte:last-child{margin-right:0}
+/* Vija rri nen tekstin, jo nen ikonen: nje ikone e nenvizuar duket si gabim. */
+.ord__harte > span{box-shadow:inset 0 -1px 0 currentColor}
+.ord__harte svg{flex:none}
+.det__map{display:inline-flex;align-items:center;gap:6px}
+.det__map svg{flex:none}
 .ord__harte:hover{filter:brightness(1.2)}
 .ord__arsye{margin-top:8px;padding:9px 11px;background:var(--note);border-radius:8px;
   font-size:14px;line-height:1.45;color:var(--stopped)}

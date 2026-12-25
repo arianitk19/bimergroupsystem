@@ -200,12 +200,38 @@ export function fletë(html) {
    Numrat shkruhen me String(): JavaScript perdor gjithmone pike dhjetore,
    pra nje pajisje me gjuhe qe shkruan presje nuk e prish dot adresen.
    =================================================================== */
+/* Ikona per lidhjet e hartes.
+   -------------------------------------------------------------------
+   Keto jane vizatime tonat, jo logot e Google-it apo te Apple-it: ato jane
+   shenja marke dhe nuk riprodhohen. Qellimi eshte qe distributori ta njohe
+   me nje shikim se ku e çon butoni, dhe per kete mjafton qe te dyja te jene
+   qarte te ndryshme nga njera-tjetra: nje gjilpere harte, nje shigjete
+   navigimi, nje harte e palosur. Emri rri bri tyre, pra asgje nuk mbetet me
+   hamendje. */
+const IKONA_GJILPERE =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/>' +
+  '<circle cx="12" cy="10" r="2.6"/></svg>';
+
+const IKONA_SHIGJETE =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M21 3 10.5 21l-2-8.5L0 10.5 21 3Z" transform="translate(1.5 0)"/></svg>';
+
+const IKONA_HARTE =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/>' +
+  '<path d="M9 4v13M15 6.5v13"/></svg>';
+
 export function lidhjetEHartes(lat, lng) {
   if (lat == null || lng == null) return [];
   const p = String(lat) + ',' + String(lng);
   const lidhjet = [{
     href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p),
-    teksti: 'Google Maps'
+    teksti: 'Google Maps',
+    ikona: IKONA_GJILPERE
   }];
 
   const ua = navigator.userAgent || '';
@@ -214,11 +240,11 @@ export function lidhjetEHartes(lat, lng) {
 
   if (iOS) {
     lidhjet.push({ href: 'https://maps.apple.com/?q=' + encodeURIComponent(p),
-                   teksti: 'Apple Maps' });
+                   teksti: 'Apple Maps', ikona: IKONA_SHIGJETE });
   } else if (/Android/.test(ua)) {
     /* Ia le sistemit: hapet harta e parazgjedhur e pajisjes. */
     lidhjet.push({ href: 'geo:' + p + '?q=' + encodeURIComponent(p),
-                   teksti: 'Harta e telefonit' });
+                   teksti: 'Harta e telefonit', ikona: IKONA_HARTE });
   }
   return lidhjet;
 }

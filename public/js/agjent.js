@@ -1031,7 +1031,8 @@ async function sheetDetaje(clientId) {
     ${koordinata ? `<div class="det__maps">${
         lidhjetEHartes(r.latitude, r.longitude).map(l =>
           `<a class="det__map" target="_blank" rel="noopener"
-              href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('')}</div>` : ''}
+              href="${l.href}">${l.ikona}<span>${escapeHtml(l.teksti)}</span></a>`)
+          .join('')}</div>` : ''}
     <div class="det__loc">
       <button class="act" id="dRuajLok" type="button">${
         koordinata ? 'Përditëso lokacionin' : 'Ruaje lokacionin e kësaj pike'}</button>
@@ -1159,7 +1160,7 @@ async function sheetDetaje(clientId) {
         }
         kutiaMaps.innerHTML = lidhjetEHartes(poz.lat, poz.lng).map(l =>
           `<a class="det__map" target="_blank" rel="noopener"
-              href="${l.href}">${escapeHtml(l.teksti)}</a>`).join('');
+              href="${l.href}">${l.ikona}<span>${escapeHtml(l.teksti)}</span></a>`).join('');
       } catch (e) {
         setBusy(b, false, teksti);
         thuaj(gabim(e));

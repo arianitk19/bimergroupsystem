@@ -95,8 +95,8 @@ const PAMJET = [
         <div class="ord__porosi">10 arka Serenata Triplo, 4 arka ujë 1.5L, 2 arka lëng portokalli</div>
         <div class="ord__vend">
           <span class="ord__adr">Rr. Lidhja e Prizrenit, afër shkollës fillore</span>
-          <a class="ord__harte" href="#">Google Maps</a>
-          <a class="ord__harte" href="#">Apple Maps</a>
+          <a class="ord__harte" href="#"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\"><path d=\"M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.6\"/></svg><span>Google Maps</span></a>
+          <a class="ord__harte" href="#"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\"><path d=\"M21 3 10.5 21l-2-8.5L0 10.5 21 3Z\"/></svg><span>Apple Maps</span></a>
         </div>
         <div class="ord__arsye">Dyqani ishte i mbyllur kur shkova</div>
         <div class="ord__meta">Prishtina · Qendra I · 24 dhjetor, 14:20</div>
