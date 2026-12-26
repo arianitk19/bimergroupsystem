@@ -1,0 +1,51 @@
+KLIENTËT E TERRENIT ISTOGU — 45 pikat që dolën si 'të përbashkëta'
+Shkaku: testi im ia caktoi Istogun (rajoni Dukagjini) agjentes së Prishtinës.
+Të dhënat janë të pastra: çdo klient është në saktësisht një plan.
+
+emri | plani | rajoni | nr_excel | fleta | rreshti
+Qershiza | Istogu I | Dukagjini | 1 | Istogu | 2
+Dionisi | Istogu I | Dukagjini | 2 | Istogu | 3
+Bala Market | Istogu I | Dukagjini | 3 | Istogu | 4
+Rina -Zallq | Istogu I | Dukagjini | 4 | Istogu | 5
+Rina Gurakoc | Istogu I | Dukagjini | 5 | Istogu | 6
+Barnatore | Istogu I | Dukagjini | 6 | Istogu | 7
+Delta Group | Istogu I | Dukagjini | 7 | Istogu | 8
+Tuzi Market | Istogu I | Dukagjini | 8 | Istogu | 9
+Delta Group | Istogu I | Dukagjini | 9 | Istogu | 10
+Ex Fis 36 | Istogu I | Dukagjini | 10 | Istogu | 11
+Mario PX | Istogu I | Dukagjini | 11 | Istogu | 12
+Rina Banje | Istogu I | Dukagjini | 12 | Istogu | 13
+Rina Vrell | Istogu I | Dukagjini | 13 | Istogu | 14
+Anna | Istogu I | Dukagjini | 14 | Istogu | 15
+FV Market | Istogu I | Dukagjini | 15 | Istogu | 16
+Biohiti | Istogu I | Dukagjini | 16 | Istogu | 17
+Vrella | Istogu I | Dukagjini | 17 | Istogu | 18
+Editi | Istogu I | Dukagjini | 18 | Istogu | 19
+Nora Market | Istogu I | Dukagjini | 19 | Istogu | 20
+Europharm | Istogu II | Dukagjini | 1 | Istogu | 22
+Ip-Petroll 24 | Istogu II | Dukagjini | 2 | Istogu | 23
+R.Izlamaj | Istogu II | Dukagjini | 3 | Istogu | 24
+Deni | Istogu II | Dukagjini | 4 | Istogu | 25
+Bio Pharm | Istogu II | Dukagjini | 5 | Istogu | 26
+Flori Kos | Istogu II | Dukagjini | 6 | Istogu | 27
+Lindi AH | Istogu II | Dukagjini | 7 | Istogu | 28
+Viva Plus | Istogu II | Dukagjini | 8 | Istogu | 29
+Esi Pharm | Istogu II | Dukagjini | 9 | Istogu | 30
+Donita Market | Istogu II | Dukagjini | 10 | Istogu | 31
+Linda | Istogu II | Dukagjini | 11 | Istogu | 32
+Jaffa Market | Istogu II | Dukagjini | 12 | Istogu | 33
+Jaffa Kozmetike | Istogu II | Dukagjini | 13 | Istogu | 34
+Forever | Istogu II | Dukagjini | 14 | Istogu | 35
+Viva Plus | Istogu II | Dukagjini | 15 | Istogu | 36
+Bio Hiti | Istogu II | Dukagjini | 16 | Istogu | 37
+Arnisi | Istogu II | Dukagjini | 17 | Istogu | 38
+Banana Store | Istogu II | Dukagjini | 18 | Istogu | 39
+Ibos Petrol | Istogu II | Dukagjini | 19 | Istogu | 40
+Vatani | Istogu II | Dukagjini | 20 | Istogu | 41
+Banan Center | Istogu II | Dukagjini | 21 | Istogu | 42
+Banana S-H | Istogu II | Dukagjini | 22 | Istogu | 43
+Delta Group | Istogu II | Dukagjini | 23 | Istogu | 44
+Ex Fis 37 | Istogu II | Dukagjini | 24 | Istogu | 45
+Ex Fis 38 | Istogu II | Dukagjini | 25 | Istogu | 46
+DHF Petrol | Istogu II | Dukagjini | 26 | Istogu | 47
+(45 rows)

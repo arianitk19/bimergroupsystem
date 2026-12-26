@@ -40,35 +40,36 @@ export function registerSW() {
      me sistemit. */
   function neShkrim() {
     if (document.querySelector('.sheet')) return true;
-    const f = document.activeElement;
-    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && !f.readOnly && !f.disabled) return true;
+    /* Matet PERMBAJTJA, jo fokusi. Versioni i pare e quante "ne shkrim" çdo
+       fushe te fokusuar, edhe bosh — dhe nje fushe kerkimi e zbrazur por e
+       fokusuar e bllokonte perditesimin pergjithmone. Nje fushe bosh nuk ka
+       çfare te humbase. */
     return [...document.querySelectorAll('input, textarea')].some(
-      (e) => e.type !== 'checkbox' && e.type !== 'radio' && !e.readOnly && e.value && e.value.trim());
+      (e) => e.type !== 'checkbox' && e.type !== 'radio' && !e.readOnly && !e.disabled
+             && e.value && e.value.trim());
   }
 
-  /* Freskimi nuk guxon as te nderpresë, as te mos ndodhë kurre. Prandaj pret
-     nje çast te sigurt; dhe nese ai nuk vjen brenda nje kohe te arsyeshme,
-     nuk hiqet dore — behet ne çastin kur perdoruesi e len faqen, qe eshte
-     momenti me i sigurt qe ekziston. */
-  let pritje = 0;
-  const KUFIRI = 40;                      // ~1 minute me 1.5s
+  /* Freskimi nuk guxon as te nderpresë, as te mos ndodhë kurre.
+     Rregullimi i pare priste nje "çast te sigurt" dhe, pas nje minute,
+     ringarkonte sapo perdoruesi e linte faqen. Por pikerisht ai eshte çasti
+     kur punetori hap kameren per nje foto problemi, ose i kyçet ekrani,
+     ndersa komenti rri i shkruar pergjysme: kthehet dhe e gjen fushen bosh.
+     Prandaj rregulli eshte i thjeshte dhe pa perjashtime: sa ka tekst te
+     pashkruar, nuk ringarkohet — as kur faqja fshihet. Sapo teksti ikën,
+     ringarkimi behet menjehere. Ne praktike kjo ndodh brenda nje vizite;
+     dhe edhe po te mos ndodhte, sherbimi i ri eshte tashme aktiv, pra
+     hapja e radhes e merr versionin e ri sido qofte. */
   function ringarko() {
     if (uRingarkua || !kaKontrollues) return;
-    if (neShkrim()) {
-      if (++pritje <= KUFIRI) { setTimeout(ringarko, 1500); return; }
-      if (!document.hidden) {
-        document.addEventListener('visibilitychange', function sapoTeDalesh() {
-          if (document.hidden) {
-            document.removeEventListener('visibilitychange', sapoTeDalesh);
-            uRingarkua = true; location.reload();
-          }
-        });
-        return;
-      }
-    }
+    if (neShkrim()) { setTimeout(ringarko, 1500); return; }
     uRingarkua = true;
     location.reload();
   }
+
+  /* Kur faqja fshihet (kamera, nje aplikacion tjeter, ekrani i kyçur) dhe
+     s'ka asgje te pashkruar, ky eshte çasti me i mire: perdoruesi nuk po
+     shikon, dhe asgje nuk humbet. */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ringarko(); });
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!kaKontrollues) { kaKontrollues = true; return; }   // marrja e pare

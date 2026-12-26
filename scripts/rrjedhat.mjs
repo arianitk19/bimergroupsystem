@@ -159,6 +159,47 @@ prove('përditësimi pret sa punëtori të shkruajë, pastaj bëhet', async (faq
     .catch(() => { throw new Error('përditësimi nuk u bë as pasi fusha u zbraz'); });
 });
 
+prove('teksti nuk humbet kur hapet kamera ose kyçet ekrani', async (faqe) => {
+  /* Çasti kur punetori e len faqen — hap kameren per foton e problemit, i
+     pergjigjet nje telefonate, i kyçet ekrani — dukej çasti me i sigurt per
+     nje ringarkim. Eshte e kunderta: aty komenti rri i shkruar pergjysme.
+     Kjo prova e mban ate rregull ne vend. */
+  globalThis.__VER = 1;
+  await hapDiten(faqe);
+  await faqe.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 20000 })
+    .catch(() => { throw new Error('service worker-i nuk mori kontrollin'); });
+
+  await faqe.evaluate(() => { window.__shenje = 'para'; });
+  await faqe.fill('#q', 'tekst i pashkruar');
+
+  globalThis.__VER = 3;
+  await faqe.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r && r.update()));
+  await faqe.waitForTimeout(3000);
+
+  /* Faqja fshihet: kamera, nje aplikacion tjeter, ekrani i kyçur. */
+  await faqe.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await faqe.waitForTimeout(3000);
+
+  if (await faqe.evaluate(() => window.__shenje) !== 'para')
+    throw new Error('faqja u ringarkua ndërsa ishte e fshehur me tekst të pashkruar');
+  if (await faqe.inputValue('#q') !== 'tekst i pashkruar')
+    throw new Error('teksti humbi');
+
+  /* Kthehet, e pastron fushen: tani ringarkimi duhet te behet. */
+  await faqe.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await faqe.fill('#q', '');
+  await faqe.waitForFunction(() => window.__shenje === undefined, null, { timeout: 20000 })
+    .catch(() => { throw new Error('përditësimi nuk u bë as pasi teksti u fshi'); });
+});
+
 /* ---- ekzekutimi ne te tre motorrat ------------------------------ */
 let gabime = 0;
 for (const [emriM, motori] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {

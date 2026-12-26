@@ -21,7 +21,9 @@ const mjedisi = { ...process.env, PGHOST: '/tmp/pgsock', PGUSER: 'pgtest', PGPOR
                   PATH: '/usr/lib/postgresql/16/bin:' + process.env.PATH };
 const sql = (q) => new Promise((res, rej) =>
   execFile('psql', ['-d', BAZA, '-tAq', '-c', q], { env: mjedisi },
-    (e, out) => e ? rej(new Error(String(e.message).slice(0, 200))) : res(out.trim())));
+    (e, out, err) => e
+      ? rej(new Error((String(err || e.message).match(/ERROR:[^\n]*(\n *DETAIL:[^\n]*)?/) || [String(e.message)])[0]))
+      : res(out.trim())));
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 function token(sub) {
@@ -43,15 +45,27 @@ const ID = {};
 for (const u of ['nerxhivanekasumi', 'lorentmjekiqi', 'lumnijepantina', 'ali', 'njomzajusaj'])
   ID[u] = await sql(`select id from profiles where username='${u}'`);
 
-const [terr1, terr2] = (await sql(
-  `select string_agg(id::text, ' ') from (select t.id from territories t
+/* Territori i secilit merret BRENDA rajonit te tij. Pohimi i pare ra me 45
+   pika te perbashketa dhe fajin e kishte pikerisht kjo rreshtjellje: i dhashe
+   agjentes se Prishtines territorin Istogu, qe eshte i Dukagjinit, dhe agjenti
+   i Dukagjinit e shihte ate permes rajonit te vet. 45 ishin saktesisht
+   klientet e Istogut. Te dhenat ishin te paster — çdo klient eshte ne
+   saktesisht nje plan, 2572 ne 2572 — gabimi ishte i proves. */
+const territorNeRajonin = (u) => sql(
+  `select t.id from territories t
      join route_plans rp on rp.territory_id = t.id
      join route_plan_clients rpc on rpc.route_plan_id = rp.id
-     group by t.id having count(rpc.client_id) > 20 order by t.id limit 2) x`)).split(' ');
+    where t.region_id = (select region_id from profiles where username='${u}')
+    group by t.id having count(rpc.client_id) > 20 order by t.id limit 1`);
+const terr1 = await territorNeRajonin('nerxhivanekasumi');
+const terr2 = await territorNeRajonin('lorentmjekiqi');
+if (!terr1 || !terr2) { console.log('     ✕ pergatitja: nuk u gjet territor ne rajonin e agjentit'); process.exit(1); }
 
+/* Pergatitja fshin gjithmone caktimet e meparshme para se te vendose te rejat.
+   Pa kete rresht prova mat gjendjen e lene nga ekzekutimi i kaluar: me ndodhi
+   pikerisht ashtu — rregullova caktimin, prova ra perseri me te njejtat 45
+   pika, dhe shkaku ishte qe caktimi i vjeter rrinte ende ne baze. */
 await sql(`delete from user_assignments where profile_id in ('${ID.nerxhivanekasumi}','${ID.lorentmjekiqi}')`);
-/* Kufizimi user_assignments_one_scope lejon ose rajon ose territor, jo te
-   dyja: nje caktim ose e mbulon gjithe rajonin ose nje territor te vetem. */
 await sql(`insert into user_assignments (profile_id, territory_id) values ('${ID.nerxhivanekasumi}', '${terr1}')`);
 await sql(`insert into user_assignments (profile_id, territory_id) values ('${ID.lorentmjekiqi}', '${terr2}')`);
 
@@ -107,6 +121,16 @@ await prove('menaxherja i sheh të gjitha, agjenti jo — dallimi është real',
   const te_gjitha = Number(await sql('select count(*) from clients'));
   if (men.set.size < te_gjitha * 0.5)
     throw new Error(`menaxherja sheh vetëm ${men.set.size} nga ${te_gjitha}`);
+});
+
+await prove('dy agjentë të rajoneve të ndryshme nuk kanë asnjë pikë të përbashkët', async () => {
+  /* Tani ky pohim ka kuptim: secili agjent ka territor brenda rajonit te vet,
+     dhe çdo klient ndodhet ne saktesisht nje plan (2572 ne 2572, e matur).
+     Kur ra heren e pare, fajin e kishte caktimi i gabuar i proves, jo sistemi. */
+  const a = await nxirr('nerxhivanekasumi'), b = await nxirr('lorentmjekiqi');
+  if (!a.set.size || !b.set.size) throw new Error('njëri grup është bosh — prova nuk provoi dot asgjë');
+  const perbashket = [...b.set].filter(x => a.set.has(x));
+  if (perbashket.length) throw new Error(`${perbashket.length} pika të përbashkëta; pritej 0`);
 });
 
 await prove('agjenti nuk e ndryshon dot një pikë që nuk e sheh', async () => {
