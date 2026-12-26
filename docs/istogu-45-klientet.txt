@@ -2,6 +2,12 @@ KLIENTËT E TERRENIT ISTOGU — 45 pikat që dolën si 'të përbashkëta'
 Shkaku: testi im ia caktoi Istogun (rajoni Dukagjini) agjentes së Prishtinës.
 Të dhënat janë të pastra: çdo klient është në saktësisht një plan.
 
+Fleta "Istogu" ka 46 rreshta (2–47), por 45 klientë. Rreshti 21 nuk mungon:
+aty ishte titulli i planit "Istogu II" në Excel, jo një pikë.
+  Istogu I  = rreshtat 2–20   → 19 klientë (nr 1–19)
+  Istogu II = rreshtat 22–47  → 26 klientë (nr 1–26)
+  19 + 26 = 45
+
 emri | plani | rajoni | nr_excel | fleta | rreshti
 Qershiza | Istogu I | Dukagjini | 1 | Istogu | 2
 Dionisi | Istogu I | Dukagjini | 2 | Istogu | 3

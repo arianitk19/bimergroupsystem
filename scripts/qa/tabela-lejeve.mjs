@@ -95,19 +95,58 @@ const ROLET = [
 ];
 const TABELAT = ['clients', 'route_plans', 'visits', 'orders', 'audit_logs'];
 
-/* Numri i pritur nuk llogaritet me nje formule timen — ajo doli e gabuar per
-   distributorin, qe sipas politikes i sheh TE GJITHA planet dhe klientet qe
-   kane porosi. Tani pyetet vete RLS-ja, por nga rruga tjeter: psql me rolin
-   authenticated dhe identitetin e perdoruesit. Keshtu numri i pare (HTTP,
-   permes PostgREST) krahasohet me nje matje te pavarur te te njejtave
-   politika; nese ndryshojne, gabimi eshte ne shtresen e HTTP-se ose ne
-   zbatimin e politikes, dhe duket menjehere. */
+/* ===================================================================
+   PRITSHMERIA — nga kerkesa e biznesit dhe nga te dhenat, JO nga politikat.
+   -------------------------------------------------------------------
+   Versioni i meparshem e nxirrte numrin e pritur duke pyetur po RLS-ne, nga
+   nje rruge tjeter. Ai krahason RLS-ne me vetveten: po te ishte politika e
+   gabuar, te dy anet do te gabonin njesoj dhe prova do te kalonte. Tani
+   numrat vijne nga struktura qe krijoi importi i Excel-it dhe nga rregullat
+   qe ke vendosur ti:
+     - agjenti  : klientet dhe planet e RAJONIT te vet
+     - menaxherja, administratorja : gjithçka
+     - distributori : klientet qe kane porosi; planet — shih PER-VENDIM.md
+     - anonimi  : asgje
+     - auditimi : vetem administratorja
+   =================================================================== */
+const TEGJITHA = {
+  clients: await sql('select count(*) from clients'),
+  route_plans: await sql('select count(*) from route_plans'),
+  visits: await sql('select count(*) from visits'),
+  orders: await sql('select count(*) from orders'),
+  audit_logs: await sql('select count(*) from audit_logs')
+};
+
+const roli = (u) => sql(`select role::text from profiles where username='${u}'`);
+
 const pritet = async (u, tabela) => {
   if (!u) return 'refuzim';
+  const r = await roli(u);
   const id = await sql(`select id from profiles where username='${u}'`);
-  return await sql(`begin; set local role authenticated;
-     select set_config('request.jwt.claims', '{"sub":"${id}","role":"authenticated"}', true);
-     select count(*) from public.${tabela}; rollback;`).then(t => t.split('\n').pop().trim());
+
+  if (r === 'super_admin') return TEGJITHA[tabela];
+  if (r === 'menaxher')    return tabela === 'audit_logs' ? '0' : TEGJITHA[tabela];
+
+  if (r === 'distributor') {
+    if (tabela === 'clients')     return await sql('select count(distinct client_id) from orders');
+    if (tabela === 'route_plans') return TEGJITHA.route_plans;   // për vendim — shih PER-VENDIM.md
+    if (tabela === 'orders')      return TEGJITHA.orders;
+    return '0';                                                   // vizitat, auditimi
+  }
+
+  /* Agjenti: rajoni i tij, i llogaritur nga lidhja plan→territor→rajon qe
+     ndertoi importi. Asnje politike nuk hyn ne kete numer. */
+  if (tabela === 'clients') return await sql(
+    `select count(distinct rpc.client_id) from route_plan_clients rpc
+       join route_plans rp on rp.id = rpc.route_plan_id
+       join territories t on t.id = rp.territory_id
+      where t.region_id = (select region_id from profiles where id='${id}')`);
+  if (tabela === 'route_plans') return await sql(
+    `select count(*) from route_plans rp join territories t on t.id = rp.territory_id
+      where t.region_id = (select region_id from profiles where id='${id}')`);
+  if (tabela === 'visits') return await sql(`select count(*) from visits where profile_id='${id}'`);
+  if (tabela === 'orders') return await sql(`select count(*) from orders where created_by='${id}'`);
+  return '0';                                                     // auditimi
 };
 
 const rreshta = [];
@@ -150,6 +189,16 @@ for (const r of rreshta) {
   if (q.some(x => x.includes('pritej')) || String(r.shkrim).includes('✗')) gabime++;
   dal += `| ${r.emri} | ${q.join(' | ')} | ${r.shkrim} |\n`;
 }
+/* Kontrolli qe nuk varet nga asnje politike: rajonet duhet ta ndajne bazen
+   pa mbivendosje dhe pa mbetje. Ky numer vjen nga Excel-i, jo nga RLS-ja. */
+const shuma = rreshta.filter(r => AGJENTET.includes(r.emri))
+  .reduce((n, r) => n + (Number(r.pare.clients) || 0), 0);
+const gjithsej = Number(TEGJITHA.clients);
+dal += `\n**Ndarja e rajoneve:** ${rreshta.filter(r => AGJENTET.includes(r.emri))
+  .map(r => r.pare.clients).join(' + ')} = **${shuma}**`;
+if (shuma === gjithsej) dal += ` — baras me ${gjithsej} klientët e Excel-it ✓\n`;
+else { dal += ` — pritej ${gjithsej} ✗\n`; gabime++; }
+
 writeFileSync('docs/QA-LEJET.md', dal + '\n');
 console.log(dal);
 process.exit(gabime ? 1 : 0);

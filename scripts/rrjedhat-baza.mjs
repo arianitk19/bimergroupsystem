@@ -76,6 +76,15 @@ const prove = (emri, f) => PROVAT.push({ emri, f });
    kurre askund tjeter. */
 import { execFile } from 'node:child_process';
 const BAZA = process.env.QA_BAZA || 'prova2';
+const psqlRresht = (q) => new Promise((res, rej) =>
+  execFile('psql', ['-d', BAZA, '-tAq', '-c', q],
+    { env: { ...process.env, PGHOST: '/tmp/pgsock', PGUSER: 'pgtest', PGPORT: '5433',
+             PATH: '/usr/lib/postgresql/16/bin:' + process.env.PATH } },
+    (e, out, err) => e
+      ? rej(new Error((String(err || e.message).match(/ERROR:[^\n]*/) || [String(e.message)])[0]))
+      : res(out.trim())));
+const psqlNumer = async (q) => Number(await psqlRresht(q));
+
 const psql = (sql) => new Promise((res, rej) =>
   execFile('psql', ['-d', BAZA, '-q', '-c', sql],
     { env: { ...process.env, PGHOST: '/tmp/pgsock', PGUSER: 'pgtest', PGPORT: '5433',
@@ -143,6 +152,82 @@ prove('agjenti nuk e sheh historikun e kompanisë (RLS e vërtetë)', async (faq
   if (sa === -1) throw new Error('token-i i sesionit nuk u gjet — prova nuk provoi dot asgjë');
   if (sa === -2) throw new Error('përgjigje e papritur nga historiku');
   if (sa > 0) throw new Error(`agjenti sheh ${sa} rreshta historiku`);
+});
+
+/* ===== Moduli 2: check-in / check-out mbi bazen e vertete ========= */
+
+/* Hapja e dites: ne fundjave nuk ka plan, pra del zgjedhesi. Prova e njeh
+   çdo rast, qe te mos bjere çdo te shtune. */
+async function hapDitenBaze(faqe) {
+  await kycu(faqe, 'nerxhivanekasumi');
+  await faqe.waitForFunction(
+    () => /plan|pika|vizit|Zgjidh/i.test(document.body.innerText), null, { timeout: 25000 });
+  /* Pelqimi per vendndodhjen vjen i pari dhe pa te nuk vazhdohet — ashtu siç
+     u vendos. Prova e kalon si punetori, duke e shtypur butonin, jo duke e
+     shkruar pelqimin drejt ne baze: keshtu provohet edhe vete rruga. */
+  const pelqimi = faqe.locator('#pelqOk');
+  if (await pelqimi.count().catch(() => 0)) {
+    await pelqimi.click();
+    await faqe.waitForTimeout(2000);
+  }
+  const njoftimet = faqe.locator('text=Jo tani');
+  if (await njoftimet.count().catch(() => 0)) await njoftimet.first().click().catch(() => {});
+  const zgjedhesi = faqe.locator('text=Zgjidh planin e ditës');
+  if (await zgjedhesi.count()) {
+    await faqe.locator('.plan, li, button').filter({ hasText: /I |II |Qender|Prishtin/ }).first().click();
+  }
+  await faqe.waitForSelector('text=Fillo vizitën', { timeout: 20000 });
+}
+
+prove('check-in e hap vizitën dhe baza e regjistron', async (faqe) => {
+  await psql(`delete from visits where profile_id =
+    (select id from profiles where username='nerxhivanekasumi') and visit_date = current_date`);
+  await hapDitenBaze(faqe);
+  await faqe.locator('text=Fillo vizitën').first().click();
+  await faqe.waitForTimeout(2500);
+  const sa = await psqlNumer(`select count(*) from visits v join profiles p on p.id=v.profile_id
+     where p.username='nerxhivanekasumi' and v.visit_date=current_date and v.check_out_at is null`);
+  if (sa !== 1) throw new Error(`pritej 1 vizitë e hapur në bazë, u gjetën ${sa}`);
+});
+
+prove('check-out e mbyll vizitën dhe llogarit kohëzgjatjen', async (faqe) => {
+  await psql(`delete from visits where profile_id =
+    (select id from profiles where username='nerxhivanekasumi') and visit_date = current_date`);
+  await hapDitenBaze(faqe);
+  await faqe.locator('text=Fillo vizitën').first().click();
+  await faqe.waitForSelector('text=Mbyll vizitën', { timeout: 20000 });
+  await faqe.locator('text=Mbyll vizitën').first().click();
+  await faqe.waitForTimeout(1500);
+  /* Fleta e mbylljes: nese kerkon nje zgjedhje, merret e para qe eshte
+     "pa porosi" — rruga me e shkurter e punetorit. */
+  const mbyll = faqe.locator('button:has-text("Mbyll")').last();
+  if (await mbyll.count()) await mbyll.click().catch(() => {});
+  await faqe.waitForTimeout(2500);
+  const rr = await psqlRresht(`select count(*)||'|'||coalesce(max(duration_seconds)::text,'-')
+     from visits v join profiles p on p.id=v.profile_id
+     where p.username='nerxhivanekasumi' and v.visit_date=current_date and v.check_out_at is not null`);
+  const [sa, kohe] = rr.split('|');
+  if (sa !== '1') throw new Error(`pritej 1 vizitë e mbyllur, u gjetën ${sa}`);
+  if (kohe === '-' || Number(kohe) < 0) throw new Error(`kohëzgjatja nuk u llogarit: ${kohe}`);
+});
+
+prove('dy klikime të shpejta nuk hapin dy vizita', async (faqe) => {
+  /* Pika me e zakonshme e deshtimit ne terren: gishti dridhet, ose rrjeti
+     ngadalesohet dhe punetori shtyp dy here. Dy vizita per nje pike i prishin
+     raportet dhe nuk duken derisa dikush i numeron. */
+  await psql(`delete from visits where profile_id =
+    (select id from profiles where username='nerxhivanekasumi') and visit_date = current_date`);
+  await hapDitenBaze(faqe);
+  const b = faqe.locator('text=Fillo vizitën').first();
+  await b.click();
+  await b.click({ force: true, timeout: 2000 }).catch(() => {});
+  await faqe.waitForTimeout(3000);
+  const sa = await psqlNumer(`select count(*) from visits v join profiles p on p.id=v.profile_id
+     where p.username='nerxhivanekasumi' and v.visit_date=current_date`);
+  /* Pohimi i pare ishte "jo me shume se nje". Ai kalonte edhe kur nuk krijohej
+     asnje vizite fare — pra edhe me check-in-in krejt te bllokuar. Nje prove
+     qe kalon kur asgje nuk ndodh nuk mbron asgje. Pritet SAKTESISHT nje. */
+  if (sa !== 1) throw new Error(`pritej saktësisht 1 vizitë, u gjetën ${sa}`);
 });
 
 let gabime = 0;
