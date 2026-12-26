@@ -146,6 +146,7 @@ echo "── 11. Rrjedhat mbi bazen e vertete ───────────�
 node scripts/rrjedhat-baza.mjs || gab=1
 node scripts/qa/rls-numra.mjs || gab=1
 node scripts/qa/tabela-lejeve.mjs > /dev/null || gab=1
+node scripts/qa/funksionet.mjs || gab=1
 else
   echo "node mungon — importet nuk u kontrolluan"
 fi
