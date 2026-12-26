@@ -20,21 +20,32 @@ në mend është ajo që s'e kemi provuar. Rigjenerohet kur shtohet një ekran.
 | `menaxher.js` | 1 | 4 | 1 |
 | **gjithsej** | **20** | **77** | **16** |
 
-## Çfarë mbulohet sot, me numra
+## Nivelet — dhe çfarë do të thotë "kaloi" në secilin
 
-| Shtresa | Mjeti | Sa | Gjendja |
+Asnjë rresht nuk thotë vetëm "kaloi". Niveli është pjesë e pohimit.
+
+| Shënimi | Çfarë do të thotë vërtet |
+|---|---|
+| **provuar me Supabase të rremë** | Ekrani dhe logjika. Nuk prek SQL, nuk prek RLS. Një politikë e gabuar do të kalonte e pavërejtur. |
+| **provuar me bazë të vërtetë prove** | Postgres me të 55 migrimet + PostgREST. SQL e vërtetë, RLS e vërtetë, JWT i vërtetë. Auth-i është portal prove, jo GoTrue. |
+| **vetëm me dorë** | Parë me sy, pa provë që e mban. |
+| **pa provuar** | Nuk është prekur. |
+
+## Gjendja sot
+
+| Shtresa | Mjeti | Sa | Niveli |
 |---|---|---|---|
-| Baza, migrimet, RLS | 13 skedarë SQL | 55 migrime nga e para | ✅ kalojnë |
-| Importet e moduleve | `importet.mjs` | 22 module | ✅ |
-| Dy burime që pajtohen | `pajtimi.mjs` | 37 shtigje + 22 module | ✅ |
-| Pamjet | `pamjet.mjs` | 9 × 5 gjerësi × 2 tema = 90 | ✅ |
-| Radha offline | `radha.mjs` | 5 raste | ✅ |
-| Fotoja e problemit | `fotoja.mjs` | 4 raste | ✅ |
-| Lokacioni | `lokacioni.mjs` | 8 raste | ✅ |
-| **Rrjedhat e vërteta në shfletues** | — | **0** | ❌ **mungon** |
+| Bazë, migrime, RLS | 13 skedarë SQL | 55 migrime nga e para | bazë e vërtetë |
+| Importet, pajtimi | 2 skripte | 59 kontrolle | statike |
+| Pamjet | `pamjet.mjs` | 90 | të rremë |
+| Radha, fotoja, lokacioni | 3 skripte | 17 raste | të rremë |
+| Hyrja, kërkimi, përditësimi | `rrjedhat.mjs` | 3 × 3 motorrë = 9 | të rremë |
+| Hyrja, RLS e agjentit | `rrjedhat-baza.mjs` | 4 | **bazë e vërtetë prove** |
+| Kufijtë e qasjes me numra | `qa/rls-numra.mjs` | 7 | **bazë e vërtetë prove** |
 
-Rreshti i fundit është arsyeja pse kjo matricë ekziston. Gjithçka sipër provon
-pjesë; asnjë provë nuk hyn si punëtor dhe nuk e kalon ditën nga fillimi në fund.
+Hyrja është **provuar me portal prove**, jo me Auth të vërtetë. GoTrue,
+Edge Functions dhe Realtime mbeten **pa provuar** deri te GitHub Actions me
+Supabase lokal.
 
 ## Kufiri i vërtetë, i provuar
 

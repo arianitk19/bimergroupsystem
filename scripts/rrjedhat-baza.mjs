@@ -29,8 +29,15 @@ if (ADRESA.includes('tszailnukiegljvefhzg')) {
 
 const gatiPgrst = await fetch(`http://127.0.0.1:3011/`).then(() => true).catch(() => false);
 if (!gatiPgrst) {
+  /* Ne nje laptop pa PostgREST kapercimi eshte i drejte. Ne CI jo: atje ky
+     rresht do te thoshte qe i gjithe niveli mbi SQL-ne e vertete nuk u prek
+     fare, dhe suita do te dilte jeshile pa e ditur askush. */
+  if (process.env.CI) {
+    console.error('     ✗ PostgREST nuk po punon ne CI: niveli mbi bazen e vertete do te kapercehej.');
+    process.exit(1);
+  }
   console.log('     (PostgREST nuk po punon — rrjedhat mbi baze u kaperceyen)');
-  console.log('     nis me: /opt/pgrst/postgrest /tmp/pgrst.conf &');
+  console.log('     nis me: bash scripts/qa/baza-prove.sh && /opt/pgrst/postgrest /tmp/pgrst.conf &');
   process.exit(0);
 }
 
@@ -68,8 +75,9 @@ const prove = (emri, f) => PROVAT.push({ emri, f });
    perkohshem i ndezur ose i fikur). Vendoset ketu, ne bazen e proves, dhe
    kurre askund tjeter. */
 import { execFile } from 'node:child_process';
+const BAZA = process.env.QA_BAZA || 'prova2';
 const psql = (sql) => new Promise((res, rej) =>
-  execFile('psql', ['-d', 'prova', '-q', '-c', sql],
+  execFile('psql', ['-d', BAZA, '-q', '-c', sql],
     { env: { ...process.env, PGHOST: '/tmp/pgsock', PGUSER: 'pgtest', PGPORT: '5433',
              PATH: '/usr/lib/postgresql/16/bin:' + process.env.PATH } },
     (e) => e ? rej(e) : res()));

@@ -39,6 +39,9 @@ const server = createServer(async (req, res) => {
     if (p === '/') p = '/index.html';
     const shtegu = join('public', normalize(p).replace(/^(\.\.[/\\])+/, ''));
     let t = await readFile(shtegu);
+    /* sw.js sherbehet me nje shenje versioni qe prova e nderron: keshtu
+       behet nje perditesim i VERTETE, jo nje imitim i tij. */
+    if (p === '/sw.js') t = Buffer.from(String(t) + `\n// versioni i proves: ${globalThis.__VER || 1}\n`);
     if (extname(shtegu) === '.html') {
       /* Konfigurimi i vertetet mund te mos ekzistoje; dyshja nuk e perdor. */
       t = Buffer.from(String(t)
@@ -127,12 +130,49 @@ prove('kërkimi e ngushton listën', async (faqe) => {
     throw new Error('kërkimi e fshehu edhe pikën që përputhet');
 });
 
+
+/* --- perditesimi i versionit nuk guxon te hume punen e shkruar ------ */
+prove('përditësimi pret sa punëtori të shkruajë, pastaj bëhet', async (faqe) => {
+  globalThis.__VER = 1;
+  await hapDiten(faqe);
+  await faqe.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 20000 })
+    .catch(() => { throw new Error('service worker-i nuk mori kontrollin'); });
+
+  await faqe.evaluate(() => { window.__shenje = 'para'; });
+  await faqe.fill('#q', 'barnatore');
+
+  /* Perditesim i VERTETE: sw.js vjen me permbajtje tjeter dhe merr kontrollin. */
+  globalThis.__VER = 2;
+  await faqe.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r && r.update()));
+  await faqe.waitForTimeout(5000);
+
+  if (await faqe.evaluate(() => window.__shenje) !== 'para')
+    throw new Error('faqja u ringarkua ndërsa fusha ishte e mbushur');
+  if (await faqe.inputValue('#q') !== 'barnatore')
+    throw new Error('teksti i shkruar humbi');
+
+  /* Çasti i sigurt. Nese perditesimi nuk ndodh as tani, perdoruesi mbetet
+     pergjithmone ne versionin e vjeter — po aq e keqe sa nderprerja. */
+  await faqe.fill('#q', '');
+  await faqe.evaluate(() => document.activeElement && document.activeElement.blur());
+  await faqe.waitForFunction(() => window.__shenje === undefined, null, { timeout: 20000 })
+    .catch(() => { throw new Error('përditësimi nuk u bë as pasi fusha u zbraz'); });
+});
+
 /* ---- ekzekutimi ne te tre motorrat ------------------------------ */
 let gabime = 0;
 for (const [emriM, motori] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   let shfletuesi;
   try { shfletuesi = await motori.launch(); }
-  catch { console.log(`     (${emriM} nuk niset — u kapercye)`); continue; }
+  catch (e) {
+    /* Njesoj si me siper: ne laptop nje motor qe mungon nuk e ndal punen,
+       ne CI do te thote nje shfletues i teri i paprovuar. */
+    if (process.env.CI) {
+      console.error(`     ✗ ${emriM} nuk niset ne CI: ${String(e.message).slice(0, 80)}`);
+      gabime++; continue;
+    }
+    console.log(`     (${emriM} nuk niset — u kapercye)`); continue;
+  }
 
   for (const p of PROVAT) {
     const kontekst = await shfletuesi.newContext({ viewport: { width: 390, height: 844 } });
